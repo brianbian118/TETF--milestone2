@@ -1,0 +1,486 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "user_global_configs.schema.json",
+  "title": "Procedural Yarn Global Configuration",
+  "description": "Configuration presets for procedural yarn generation, rendering, and weaving",
+  "type": "object",
+  "additionalProperties": {
+    "$ref": "#/definitions/preset"
+  },
+  "definitions": {
+    "preset": {
+      "type": "object",
+      "description": "A named configuration preset containing all settings",
+      "properties": {
+        "Yarn": { "$ref": "#/definitions/yarnConfig" },
+        "Generation": { "$ref": "#/definitions/generationConfig" },
+        "Camera": { "$ref": "#/definitions/cameraConfig" },
+        "Environment": { "$ref": "#/definitions/environmentConfig" },
+        "Render": { "$ref": "#/definitions/renderConfig" },
+        "Weave": { "$ref": "#/definitions/weaveConfig" },
+        "Wavelet": { "$ref": "#/definitions/waveletConfig" }
+      }
+    },
+    "yarnConfig": {
+      "type": "object",
+      "description": "Yarn geometry and fiber parameters",
+      "properties": {
+        "yarn": {
+          "type": "string",
+          "description": "Base yarn curve file name (e.g., 'cotton1', 'silk1', 'polyester1')"
+        },
+        "beta": {
+          "type": "number",
+          "description": "Fiber migration amplitude - controls how much fibers deviate from the ply center (typical: 0.1-0.5)"
+        },
+        "eps": {
+          "type": "number",
+          "description": "Fiber ellipticity factor - deviation from circular cross-section (0 = circular)"
+        },
+        "alpha": {
+          "type": "number",
+          "description": "Fiber twist angle in radians - the helical twist of individual fibers within a ply (negative = S-twist, positive = Z-twist)"
+        },
+        "Rmin": {
+          "type": "number",
+          "description": "Minimum fiber radius as fraction of nominal radius (0-1, typical: 0.8-1.0)"
+        },
+        "s": {
+          "type": "number",
+          "description": "Fiber radius variation shape parameter - controls the distribution of fiber radii (typical: 1.0-2.0)"
+        },
+        "eX": {
+          "type": "number",
+          "description": "Yarn cross-section ellipse semi-axis in X direction (cm)"
+        },
+        "eY": {
+          "type": "number",
+          "description": "Yarn cross-section ellipse semi-axis in Y direction (cm)"
+        },
+        "Rply": {
+          "type": "number",
+          "description": "Ply radius - distance from yarn center to ply center (cm)"
+        },
+        "alpha_ply": {
+          "type": "number",
+          "description": "Ply twist angle in radians - controls how tightly plies wind around the yarn axis"
+        },
+        "m": {
+          "type": "integer",
+          "description": "Number of fibers per ply (typical: 30-100)"
+        },
+        "nply": {
+          "type": "integer",
+          "description": "Number of plies in the yarn (typical: 2-4)"
+        },
+        "fiber_radius_um": {
+          "type": "number",
+          "description": "Individual fiber radius in micrometers (typical: 5-15 μm)"
+        },
+        "rho_loop": {
+          "type": "number",
+          "description": "Loop fiber density - number of loop fibers per cm of yarn length"
+        },
+        "rho_hair": {
+          "type": "number",
+          "description": "Hair/flyaway fiber density - number of protruding fibers per cm of yarn length"
+        },
+        "Rloop_max": {
+          "type": "number",
+          "description": "Maximum loop radius - how far loops extend from yarn surface (cm)"
+        },
+        "Rhair_min": {
+          "type": "number",
+          "description": "Minimum hair starting radius from yarn center (cm)"
+        },
+        "Rhair_span": {
+          "type": "number",
+          "description": "Hair radial extent - how far hair fibers extend outward (cm)"
+        },
+        "zhair_span": {
+          "type": "number",
+          "description": "Hair length along yarn axis - longitudinal extent of hair fibers (cm)"
+        },
+        "th_hair_span": {
+          "type": "number",
+          "description": "Hair angular span in radians - azimuthal spread of hair fibers"
+        },
+        "enable_loops": {
+          "type": "boolean",
+          "description": "Enable loop fibers that curl back into the yarn"
+        },
+        "enable_hairs": {
+          "type": "boolean",
+          "description": "Enable flyaway hair fibers that protrude from the yarn"
+        },
+        "enable_migration": {
+          "type": "boolean",
+          "description": "Enable fiber migration - fibers move between inner and outer positions along the yarn"
+        }
+      }
+    },
+    "generationConfig": {
+      "type": "object",
+      "description": "Yarn generation parameters",
+      "properties": {
+        "length_cm": {
+          "type": "number",
+          "description": "Total yarn length to generate (cm)"
+        },
+        "steps_per_rev": {
+          "type": "integer",
+          "description": "Number of sample points per full helical revolution - higher values give smoother curves (typical: 256-512)"
+        },
+        "seed": {
+          "type": "integer",
+          "description": "Random seed for reproducible generation"
+        },
+        "auto_pack": {
+          "type": "boolean",
+          "description": "Automatically compute fiber packing density"
+        },
+        "pack_scale": {
+          "type": "number",
+          "description": "Scaling factor for fiber packing (1.0 = default density)"
+        },
+        "auto_fiber_radius": {
+          "type": "boolean",
+          "description": "Automatically derive representative fiber radius from packing parameters (for Table-2 presets)"
+        },
+        "packing_fraction": {
+          "type": "number",
+          "description": "Target area fill inside ply ellipse (typical: 0.88)"
+        }
+      }
+    },
+    "cameraConfig": {
+      "type": "object",
+      "description": "Camera settings for rendering",
+      "properties": {
+        "fov": {
+          "type": "number",
+          "description": "Field of view in degrees (smaller = more telephoto/flatter perspective)"
+        },
+        "yaw": {
+          "type": "number",
+          "description": "Camera horizontal rotation around the yarn (degrees)"
+        },
+        "pitch": {
+          "type": "number",
+          "description": "Camera vertical rotation/tilt (degrees)"
+        },
+        "dist_scale": {
+          "type": "number",
+          "description": "Distance multiplier from auto-computed camera distance (1.0 = fit to view)"
+        },
+        "dist_override_cm": {
+          "type": "number",
+          "description": "Override camera distance in cm (0 = use auto distance with dist_scale)"
+        }
+      }
+    },
+    "environmentConfig": {
+      "type": "object",
+      "description": "Lighting and environment settings",
+      "properties": {
+        "hdri": {
+          "type": "string",
+          "description": "Path to HDRI environment map file (.exr or .hdr)"
+        },
+        "hdri_scale": {
+          "type": "number",
+          "description": "HDRI intensity multiplier"
+        },
+        "hdri_rot_deg": {
+          "type": "number",
+          "description": "HDRI rotation around vertical axis (degrees)"
+        },
+        "use_dir_lights": {
+          "type": "boolean",
+          "description": "Use directional lights instead of HDRI for illumination"
+        },
+        "show_hdri_bg": {
+          "type": "boolean",
+          "description": "Show HDRI as visible background (false = transparent/black background)"
+        },
+        "key_intensity": {
+          "type": "number",
+          "description": "Key (main) light intensity"
+        },
+        "key_dir_x": {
+          "type": "number",
+          "description": "Key light direction X component"
+        },
+        "key_dir_y": {
+          "type": "number",
+          "description": "Key light direction Y component"
+        },
+        "key_dir_z": {
+          "type": "number",
+          "description": "Key light direction Z component"
+        },
+        "fill_intensity": {
+          "type": "number",
+          "description": "Fill (secondary) light intensity - softens shadows"
+        },
+        "fill_dir_x": {
+          "type": "number",
+          "description": "Fill light direction X component"
+        },
+        "fill_dir_y": {
+          "type": "number",
+          "description": "Fill light direction Y component"
+        },
+        "fill_dir_z": {
+          "type": "number",
+          "description": "Fill light direction Z component"
+        },
+        "rim_intensity": {
+          "type": "number",
+          "description": "Rim (back) light intensity - creates edge highlights"
+        },
+        "rim_dir_x": {
+          "type": "number",
+          "description": "Rim light direction X component"
+        },
+        "rim_dir_y": {
+          "type": "number",
+          "description": "Rim light direction Y component"
+        },
+        "rim_dir_z": {
+          "type": "number",
+          "description": "Rim light direction Z component"
+        }
+      }
+    },
+    "renderConfig": {
+      "type": "object",
+      "description": "Rendering and material settings",
+      "properties": {
+        "material_key": {
+          "type": "string",
+          "description": "Material shader type (e.g., 'hair', 'diffuse', 'principled')",
+          "enum": ["hair", "diffuse", "principled", "bcsdf"]
+        },
+        "params": {
+          "type": "object",
+          "description": "Material-specific parameters",
+          "properties": {
+            "color": {
+              "type": "array",
+              "description": "RGB color values [R, G, B] in range 0-1",
+              "items": { "type": "number" },
+              "minItems": 3,
+              "maxItems": 3
+            },
+            "long_rough": {
+              "type": "number",
+              "description": "Longitudinal roughness for hair shader - roughness along fiber direction (0-1)"
+            },
+            "azim_rough": {
+              "type": "number",
+              "description": "Azimuthal roughness for hair shader - roughness around fiber circumference (0-1)"
+            },
+            "tilt": {
+              "type": "number",
+              "description": "Cuticle tilt angle in degrees - affects hair highlights (typical: -5 to 5)"
+            }
+          }
+        },
+        "width": {
+          "type": "integer",
+          "description": "Output image width in pixels"
+        },
+        "height": {
+          "type": "integer",
+          "description": "Output image height in pixels"
+        },
+        "spp": {
+          "type": "integer",
+          "description": "Samples per pixel - higher values reduce noise (typical: 256-4096)"
+        },
+        "batch_size": {
+          "type": "integer",
+          "description": "Rendering batch size - number of rays processed together (GPU memory dependent)"
+        }
+      }
+    },
+    "weaveConfig": {
+      "type": "object",
+      "description": "Weave pattern and fabric generation settings",
+      "properties": {
+        "use_current_yarn": {
+          "type": "boolean",
+          "description": "Use the currently configured yarn for weaving (true) or load from base_yarn_config"
+        },
+        "base_yarn_config": {
+          "type": "string",
+          "description": "Name of preset to use as base yarn config when use_current_yarn is false"
+        },
+        "Nwarp": {
+          "type": "integer",
+          "description": "Number of warp yarns (vertical threads in the weave)"
+        },
+        "Nweft": {
+          "type": "integer",
+          "description": "Number of weft yarns (horizontal threads in the weave)"
+        },
+        "EPC": {
+          "type": "number",
+          "description": "Ends per centimeter - warp yarn density"
+        },
+        "PPC": {
+          "type": "number",
+          "description": "Picks per centimeter - weft yarn density"
+        },
+        "family": {
+          "type": "string",
+          "description": "Weave pattern family",
+          "enum": ["plain", "twill", "satin", "basket"]
+        },
+        "auto_crimp": {
+          "type": "boolean",
+          "description": "Automatically calculate yarn crimp based on weave geometry"
+        },
+        "crimp_scale": {
+          "type": "number",
+          "description": "Crimp amplitude scaling factor (1.0 = physically accurate)"
+        },
+        "bend_diam_mult": {
+          "type": "number",
+          "description": "Bend diameter multiplier - affects yarn curvature at crossings"
+        },
+        "crimp_amp_cm": {
+          "type": "number",
+          "description": "Manual crimp amplitude in cm (used when auto_crimp is false)"
+        },
+        "min_bend_radius_cm": {
+          "type": "number",
+          "description": "Minimum bend radius in cm - prevents overly sharp yarn bends"
+        },
+        "spacing_scale_warp": {
+          "type": "number",
+          "description": "Warp spacing multiplier - adjusts gaps between warp yarns (1.0 = default)"
+        },
+        "spacing_scale_weft": {
+          "type": "number",
+          "description": "Weft spacing multiplier - adjusts gaps between weft yarns (1.0 = default)"
+        },
+        "yarn_amp_mult": {
+          "type": "number",
+          "description": "Yarn amplitude multiplier - scales the up/down displacement at crossings"
+        },
+        "max_workers": {
+          "type": "integer",
+          "description": "Maximum parallel workers for weave generation"
+        },
+        "tile_enable": {
+          "type": "boolean",
+          "description": "Enable tiling mode for seamless texture generation"
+        },
+        "tile_use_unit_cell": {
+          "type": "boolean",
+          "description": "Use minimal unit cell for tiling (true) or full weave pattern (false)"
+        },
+        "tile_periodic_fibers": {
+          "type": "boolean",
+          "description": "Make fiber positions periodic across tile boundaries"
+        },
+        "tile_phaselock": {
+          "type": "boolean",
+          "description": "Lock fiber phase at tile boundaries for seamless tiling"
+        },
+        "tile_k_turns": {
+          "type": "integer",
+          "description": "Number of twist turns per tile period"
+        },
+        "tile_axis": {
+          "type": "string",
+          "description": "Tiling axis ('auto', 'x', 'y', or 'both')",
+          "enum": ["auto", "x", "y", "both"]
+        },
+        "tile_disable_jitter": {
+          "type": "boolean",
+          "description": "Disable random jitter for deterministic tiling"
+        }
+      }
+    },
+    "waveletConfig": {
+      "type": "object",
+      "description": "Wavelet-based optical simulation parameters",
+      "properties": {
+        "material": {
+          "type": "string",
+          "description": "Fiber material type for optical properties lookup",
+          "enum": ["cotton", "silk", "polyester", "rayon", "wool", "nylon"]
+        },
+        "fiber_shape": {
+          "type": "string",
+          "description": "Cross-sectional shape of the fiber",
+          "enum": ["circular", "kidney", "trilobal", "dogbone", "ribbon"]
+        },
+        "wavelength_nm": {
+          "type": "number",
+          "description": "Wavelength for optical calculations in nanometers (typical: 380-780 nm visible)"
+        },
+        "n_coeffs": {
+          "type": "integer",
+          "description": "Number of wavelet coefficients to use for fiber shape encoding (typical: 16-64)"
+        },
+        "resolution": {
+          "type": "integer",
+          "description": "Resolution for wavelet encoding grid"
+        },
+        "relax": {
+          "type": "boolean",
+          "description": "Enable fiber position relaxation to reduce overlaps"
+        },
+        "relax_iters": {
+          "type": "integer",
+          "description": "Number of relaxation iterations (typical: 10-100)"
+        },
+        "relax_gap": {
+          "type": "number",
+          "description": "Minimum gap between fibers after relaxation in micrometers"
+        },
+        "compression": {
+          "type": "number",
+          "description": "Compression factor applied during relaxation (0 = no compression)"
+        },
+        "placement": {
+          "type": "string",
+          "description": "Fiber placement strategy",
+          "enum": ["random", "grid", "hexagonal"]
+        },
+        "placement_angle": {
+          "type": "number",
+          "description": "Rotation angle for fiber placement in degrees"
+        },
+        "coherence_radius": {
+          "type": "string",
+          "description": "Coherence radius for multi-fiber calculations (empty = auto-calculate)"
+        },
+        "ior_parallel": {
+          "type": "number",
+          "description": "Index of refraction parallel to fiber axis (for birefringent materials)"
+        },
+        "ior_perpendicular": {
+          "type": "number",
+          "description": "Index of refraction perpendicular to fiber axis"
+        },
+        "density_g_cm3": {
+          "type": "number",
+          "description": "Fiber material density in grams per cubic centimeter"
+        },
+        "roughness_nm": {
+          "type": "number",
+          "description": "Surface roughness RMS in nanometers - affects scattering"
+        },
+        "birefringence_deg": {
+          "type": "number",
+          "description": "Birefringence angle in degrees - optical anisotropy of the fiber"
+        }
+      }
+    }
+  }
+}

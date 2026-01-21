@@ -1,0 +1,409 @@
+
+==================================================
+App starting at 2026-01-09 23:57:01.328228
+App closed normally at 2026-01-09 23:57:04.737320
+
+==================================================
+App starting at 2026-01-09 23:57:26.911951
+
+==================================================
+App starting at 2026-01-09 23:58:18.973886
+
+==================================================
+App starting at 2026-01-10 00:48:48.034865
+
+==================================================
+App starting at 2026-01-10 01:05:26.768868
+App closed normally at 2026-01-10 01:16:30.151134
+
+==================================================
+App starting at 2026-01-10 01:21:00.106939
+
+==================================================
+Export for simulation error at 2026-01-10 01:28:12.192977: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()
+Traceback (most recent call last):
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 4730, in task
+    export_logs = self._export_multi_fiber_bundles_threadsafe(
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 6176, in _export_multi_fiber_bundles_threadsafe
+    yarn_stats = self._analyze_yarn_statistics(fibers_data, domain_radius)
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 6526, in _analyze_yarn_statistics
+    # Sample wavelets from fibers to understand shape variation
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 6526, in <listcomp>
+    # Sample wavelets from fibers to understand shape variation
+ValueError: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()
+App closed normally at 2026-01-10 01:28:22.607137
+
+==================================================
+App starting at 2026-01-10 01:29:07.888054
+
+==================================================
+Export for simulation error at 2026-01-10 01:30:54.093205: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()
+Traceback (most recent call last):
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 4772, in task
+    export_logs = self._export_multi_fiber_bundles_threadsafe(
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 6218, in _export_multi_fiber_bundles_threadsafe
+    yarn_stats = self._analyze_yarn_statistics(fibers_data, domain_radius)
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 6590, in _analyze_yarn_statistics
+    all_wavelets = [f['wavelets'] for f in fibers_data if f.get('wavelets')]
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 6590, in <listcomp>
+    all_wavelets = [f['wavelets'] for f in fibers_data if f.get('wavelets')]
+ValueError: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()
+App closed normally at 2026-01-10 01:32:48.284964
+
+==================================================
+App starting at 2026-01-10 01:35:20.308035
+
+==================================================
+App starting at 2026-01-10 01:37:00.045211
+App closed normally at 2026-01-10 01:59:01.784433
+
+==================================================
+App starting at 2026-01-10 01:59:10.479201
+App closed normally at 2026-01-10 02:01:14.805990
+
+==================================================
+App starting at 2026-01-10 02:01:21.312733
+App closed normally at 2026-01-10 02:06:38.374402
+
+==================================================
+App starting at 2026-01-10 02:08:08.992366
+App closed normally at 2026-01-10 02:08:39.287921
+
+==================================================
+App starting at 2026-01-10 02:08:41.687890
+App closed normally at 2026-01-10 02:10:09.544828
+
+==================================================
+App starting at 2026-01-10 02:10:20.786234
+App closed normally at 2026-01-10 02:10:54.991755
+
+==================================================
+App starting at 2026-01-10 03:09:07.172358
+
+==================================================
+Export for simulation error at 2026-01-10 03:10:32.598426: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()
+Traceback (most recent call last):
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 5312, in task
+    export_logs = self._export_multi_fiber_bundles_threadsafe(
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 6772, in _export_multi_fiber_bundles_threadsafe
+    yarn_stats = self._analyze_yarn_statistics(fibers_data, domain_radius)
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 7146, in _analyze_yarn_statistics
+    all_wavelets = [f['wavelets'] for f in fibers_data if f.get('wavelets')]
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 7146, in <listcomp>
+    all_wavelets = [f['wavelets'] for f in fibers_data if f.get('wavelets')]
+ValueError: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()
+
+==================================================
+App starting at 2026-01-10 03:33:02.259217
+App closed normally at 2026-01-10 03:37:44.714905
+
+==================================================
+App starting at 2026-01-10 03:37:51.689349
+
+==================================================
+App starting at 2026-01-10 03:38:05.675750
+
+==================================================
+Export for simulation error at 2026-01-10 03:40:10.640443: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()
+Traceback (most recent call last):
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 5312, in task
+    export_logs = self._export_multi_fiber_bundles_threadsafe(
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 6771, in _export_multi_fiber_bundles_threadsafe
+    yarn_stats = self._analyze_yarn_statistics(fibers_data, domain_radius)
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 7170, in _analyze_yarn_statistics
+    all_wavelets = [f['wavelets'] for f in fibers_data if f.get('wavelets')]
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\tk_yarn_weave_export_wavelets_EDITED.py", line 7170, in <listcomp>
+    all_wavelets = [f['wavelets'] for f in fibers_data if f.get('wavelets')]
+ValueError: The truth value of an array with more than one element is ambiguous. Use a.any() or a.all()
+App closed normally at 2026-01-10 03:42:20.390089
+
+==================================================
+App starting at 2026-01-10 03:42:56.492906
+
+==================================================
+App starting at 2026-01-10 03:49:28.753414
+
+==================================================
+App starting at 2026-01-10 15:25:20.750261
+
+==================================================
+App starting at 2026-01-10 15:26:56.521621
+App closed normally at 2026-01-10 15:27:34.445261
+
+==================================================
+App starting at 2026-01-10 15:27:36.857761
+App closed normally at 2026-01-10 15:56:57.034795
+
+==================================================
+App starting at 2026-01-10 15:57:04.410844
+
+==================================================
+App starting at 2026-01-10 16:46:10.805331
+
+==================================================
+App starting at 2026-01-10 16:46:47.642749
+
+==================================================
+App starting at 2026-01-10 18:28:34.268564
+App closed normally at 2026-01-10 19:20:48.482174
+
+==================================================
+App starting at 2026-01-10 19:20:52.673595
+App closed normally at 2026-01-10 19:54:43.106622
+
+==================================================
+App starting at 2026-01-10 20:01:59.934565
+App closed normally at 2026-01-10 20:11:08.130244
+
+==================================================
+App starting at 2026-01-10 20:12:12.174770
+App closed normally at 2026-01-10 20:21:23.777394
+
+==================================================
+App starting at 2026-01-10 20:21:27.766244
+App closed normally at 2026-01-10 20:24:28.320213
+
+==================================================
+App starting at 2026-01-10 20:24:31.209482
+
+==================================================
+UNHANDLED EXCEPTION at 2026-01-10 20:46:17.506709
+Traceback (most recent call last):
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\yarn_config_gui.py", line 10043, in <module>
+    Lx, Lz = float(h[0]), float(h[2])
+  File "C:\Users\Joel\miniforge3\envs\scat_env\lib\tkinter\__init__.py", line 1458, in mainloop
+    self.tk.mainloop(n)
+KeyboardInterrupt
+
+==================================================
+App starting at 2026-01-10 20:46:27.824136
+App closed normally at 2026-01-10 20:50:15.451338
+
+==================================================
+App starting at 2026-01-10 20:50:22.324241
+App closed normally at 2026-01-10 20:52:17.327545
+
+==================================================
+App starting at 2026-01-10 21:00:24.147010
+App closed normally at 2026-01-10 21:05:09.759499
+
+==================================================
+App starting at 2026-01-10 21:05:14.874279
+App closed normally at 2026-01-10 21:13:40.718870
+
+==================================================
+App starting at 2026-01-10 21:13:43.240617
+App closed normally at 2026-01-10 21:21:10.879155
+
+==================================================
+App starting at 2026-01-10 21:21:20.253033
+
+==================================================
+App starting at 2026-01-10 22:41:26.178883
+App closed normally at 2026-01-10 23:34:50.447018
+
+==================================================
+App starting at 2026-01-10 23:34:54.336564
+App closed normally at 2026-01-10 23:53:02.858713
+
+==================================================
+App starting at 2026-01-10 23:53:06.504258
+
+==================================================
+UNHANDLED EXCEPTION at 2026-01-11 00:02:01.137089
+Traceback (most recent call last):
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\yarn_config_gui.py", line 10474, in <module>
+    try:
+  File "C:\Users\Joel\miniforge3\envs\scat_env\lib\tkinter\__init__.py", line 1458, in mainloop
+    self.tk.mainloop(n)
+KeyboardInterrupt
+
+==================================================
+App starting at 2026-01-11 00:02:03.482617
+App closed normally at 2026-01-11 00:02:17.517159
+
+==================================================
+App starting at 2026-01-11 00:02:21.797355
+App closed normally at 2026-01-11 00:05:40.715681
+
+==================================================
+App starting at 2026-01-11 00:05:51.277010
+
+==================================================
+UNHANDLED EXCEPTION at 2026-01-11 00:25:02.087028
+Traceback (most recent call last):
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\yarn_config_gui.py", line 10399, in <module>
+    app.mainloop()
+  File "C:\Users\Joel\miniforge3\envs\scat_env\lib\tkinter\__init__.py", line 1458, in mainloop
+    self.tk.mainloop(n)
+KeyboardInterrupt
+
+==================================================
+App starting at 2026-01-12 02:13:51.883722
+
+==================================================
+App starting at 2026-01-12 02:15:54.998167
+
+==================================================
+App starting at 2026-01-12 02:16:36.126544
+
+==================================================
+App starting at 2026-01-12 02:17:43.424805
+
+==================================================
+App starting at 2026-01-12 02:18:40.402487
+                                                                                                  
+==================================================
+App starting at 2026-01-12 02:21:49.386105
+
+==================================================
+App starting at 2026-01-12 02:22:21.884178
+
+==================================================
+App starting at 2026-01-12 16:38:27.589991
+
+==================================================
+App starting at 2026-01-12 16:51:12.777193
+
+==================================================
+App starting at 2026-01-12 16:52:34.262677
+
+==================================================
+App starting at 2026-01-12 16:54:45.231085
+
+==================================================
+App starting at 2026-01-12 16:56:39.929834
+App closed normally at 2026-01-12 16:58:12.651874
+
+==================================================
+App starting at 2026-01-12 16:58:17.496085
+
+==================================================
+App starting at 2026-01-12 16:59:37.136265
+
+==================================================
+App starting at 2026-01-12 17:01:44.004151
+
+==================================================
+App starting at 2026-01-12 17:10:41.462165
+App closed normally at 2026-01-12 17:26:30.737235
+
+==================================================
+App starting at 2026-01-12 17:32:06.779422
+App closed normally at 2026-01-12 17:34:24.663804
+
+==================================================
+App starting at 2026-01-12 17:36:18.645578
+
+==================================================
+FATAL ERROR at 2026-01-12 17:36:18.992127: 'LabeledEntry' object has no attribute 'entry'
+Traceback (most recent call last):
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\yarn_config_gui.py", line 10488, in <module>
+    app = YarnWeaveApp()
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\yarn_config_gui.py", line 9360, in __init__
+    self.wavelet_tab = WaveletTab(self.notebook, self)
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\yarn_config_gui.py", line 3473, in __init__
+    _tip(theta_i_start_le.entry, "Starting incident angle (typically 0°)")
+AttributeError: 'LabeledEntry' object has no attribute 'entry'
+
+==================================================
+UNHANDLED EXCEPTION at 2026-01-12 17:37:00.058170
+Traceback (most recent call last):
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\yarn_config_gui.py", line 10488, in <module>
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\yarn_config_gui.py", line 9360, in __init__
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\yarn_config_gui.py", line 3473, in __init__
+    LabeledEntry(scan_row2, "step", self.scan_theta_i_step).pack(side=tk.LEFT, padx=2)
+AttributeError: 'LabeledEntry' object has no attribute 'entry'
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\yarn_config_gui.py", line 10501, in <module>
+KeyboardInterrupt
+
+==================================================
+App starting at 2026-01-12 17:37:05.030411
+
+==================================================
+App starting at 2026-01-12 17:51:26.408177
+
+==================================================
+App starting at 2026-01-12 18:24:40.443298
+
+==================================================
+App starting at 2026-01-12 20:23:58.063670
+
+==================================================
+App starting at 2026-01-12 20:30:00.456566
+
+==================================================
+UNHANDLED EXCEPTION at 2026-01-12 20:34:03.995432
+Traceback (most recent call last):
+  File "c:\Users\Joel\Dropbox\Code\Wave Based Multi Scale Materials\Procedural_Yarn\yarn_config_gui.py", line 10472, in <module>
+    import sys
+  File "C:\Users\Joel\miniforge3\envs\scat_env\lib\tkinter\__init__.py", line 1458, in mainloop
+    self.tk.mainloop(n)
+KeyboardInterrupt
+
+==================================================
+App starting at 2026-01-12 20:34:08.930911
+
+==================================================
+App starting at 2026-01-12 22:10:09.383101
+
+==================================================
+App starting at 2026-01-12 22:43:22.795785
+
+==================================================
+App starting at 2026-01-12 22:43:36.026289
+                                                                                                  
+==================================================
+App starting at 2026-01-13 06:52:08.620151
+
+==================================================
+App starting at 2026-01-13 20:51:54.440882
+
+==================================================
+App starting at 2026-01-13 21:24:31.069505
+
+==================================================
+App starting at 2026-01-14 14:34:05.456490
+
+==================================================
+App starting at 2026-01-14 19:02:17.200998
+App closed normally at 2026-01-14 19:02:20.460163
+
+==================================================
+App starting at 2026-01-14 19:02:44.042908
+App closed normally at 2026-01-14 19:05:57.626551
+
+==================================================
+App starting at 2026-01-14 19:06:08.827297
+
+==================================================
+App starting at 2026-01-14 19:12:32.588013
+App closed normally at 2026-01-14 19:18:31.273802
+
+==================================================
+App starting at 2026-01-14 19:18:40.090376
+
+==================================================
+App starting at 2026-01-14 19:19:45.383058
+
+==================================================
+App starting at 2026-01-14 19:27:23.510634
+App closed normally at 2026-01-14 19:32:07.168883
+
+==================================================
+App starting at 2026-01-14 19:33:35.444999
+
+==================================================
+App starting at 2026-01-14 21:13:27.244703
+App closed normally at 2026-01-15 01:19:27.606210
+
+==================================================
+App starting at 2026-01-16 11:48:49.001404
+App closed normally at 2026-01-16 11:54:07.802984
+
+==================================================
+App starting at 2026-01-16 11:54:40.402350

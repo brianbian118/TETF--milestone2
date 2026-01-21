@@ -1,0 +1,34 @@
+{
+  "shape": "trilobal",
+  "radius": 2.7243650963978063,
+  "n_coeffs": 8,
+  "n_fibers": 1,
+  "metadata": {
+    "type": "hexagonal_rings",
+    "num_rings": 0,
+    "fiber_radius_um": 1.0,
+    "gap_um": 0.025,
+    "pitch_um": 2.7493650963978062,
+    "layout_mode": "hexagonal",
+    "rotation_variation_deg": 15.0,
+    "rotation_optimized": true
+  },
+  "fibers": [
+    {
+      "x": 0.0,
+      "y": 0.0,
+      "scale": 1.0,
+      "rotation": -0.28421742732010813,
+      "wavelets": [
+        7.077630812819145,
+        7.219882342672445,
+        10.064412099183807,
+        5.9332241337769736,
+        8.88749723586025,
+        8.805891411183131,
+        5.967544803488133,
+        10.081417161016127
+      ]
+    }
+  ]
+}

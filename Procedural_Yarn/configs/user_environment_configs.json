@@ -1,0 +1,56 @@
+{
+  "jj": {
+    "hdri": "data/hdris/studio_small_03_2k.exr",
+    "hdri_scale": 1.0,
+    "hdri_rot_deg": 0.0,
+    "use_dir_lights": false,
+    "show_hdri_bg": true
+  },
+  "environment_20250912_041258": {
+    "hdri": "data/hdris/studio_small_03_2k.exr",
+    "hdri_scale": 1.0,
+    "hdri_rot_deg": 10.0,
+    "use_dir_lights": false,
+    "show_hdri_bg": true
+  },
+  "studioA": {
+    "hdri": "data/hdris/studio_small_03_2k.exr",
+    "hdri_scale": 0.3,
+    "hdri_rot_deg": 90.0,
+    "use_dir_lights": true,
+    "show_hdri_bg": false,
+    "key_intensity": 1.0,
+    "key_dir_x": -0.3,
+    "key_dir_y": -1.0,
+    "key_dir_z": -0.12,
+    "fill_intensity": 0.5,
+    "fill_dir_x": 0.6,
+    "fill_dir_y": 1.0,
+    "fill_dir_z": 0.18,
+    "rim_intensity": 0.5,
+    "rim_dir_x": 1.0,
+    "rim_dir_y": -0.25,
+    "rim_dir_z": 0.3
+  },
+  "StudioB": {
+    "hdri": "data/hdris/studio_small_03_2k.exr",
+    "hdri_scale": 0.6,
+    "hdri_rot_x": 0.0,
+    "hdri_rot_y": 0.0,
+    "hdri_rot_z": 0.0,
+    "use_dir_lights": true,
+    "show_hdri_bg": true,
+    "key_intensity": 1.0,
+    "key_dir_x": -0.3,
+    "key_dir_y": -1.0,
+    "key_dir_z": -0.12,
+    "fill_intensity": 0.5,
+    "fill_dir_x": 0.6,
+    "fill_dir_y": 1.0,
+    "fill_dir_z": 0.18,
+    "rim_intensity": 0.0,
+    "rim_dir_x": 1.0,
+    "rim_dir_y": -0.25,
+    "rim_dir_z": 0.3
+  }
+}

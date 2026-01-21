@@ -1,0 +1,33 @@
+{
+  "shape": "circular",
+  "radius": 7.150000022,
+  "n_coeffs": 8,
+  "n_fibers": 1,
+  "metadata": {
+    "type": "single_fiber",
+    "num_fibers": 1,
+    "fiber_radius_um": 6.500000020000001,
+    "shape": "circular",
+    "n_coeffs": 8,
+    "z_location_cm": 0.5,
+    "source": "tk_yarn_weave_export_wavelets"
+  },
+  "fibers": [
+    {
+      "x": 0.0,
+      "y": 0.0,
+      "scale": 6.5000000199999945,
+      "rotation": 1.226347326208273,
+      "wavelets": [
+        8.000000000000002,
+        8.000000000000002,
+        8.000000000000002,
+        8.000000000000002,
+        8.000000000000002,
+        8.000000000000002,
+        8.000000000000002,
+        8.000000000000002
+      ]
+    }
+  ]
+}

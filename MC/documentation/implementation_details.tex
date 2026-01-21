@@ -1,0 +1,237 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{physics}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[backend=bibtex,style=numeric,sorting=none]{biblatex}
+\addbibresource{refs.bib}
+
+% Layout settings
+\geometry{left=25mm, right=25mm, top=25mm, bottom=25mm}
+
+% Code listing style
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    language=C++
+}
+
+\lstset{style=mystyle}
+
+\title{\textbf{Virtual Goniometer: Implementation \& Theory}}
+\author{Technical Documentation}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Introduction}
+This document details the theoretical foundations and implementation specifics of the \texttt{virtual\_goniometer\_gpu\_nvrtc.cu} codebase. The system is a GPU-accelerated Monte Carlo ray tracer~\cite{pharr2022pbrt,kajiya1986rendering} designed to simulate light scattering from complex fiber microstructures. It utilizes NVIDIA OptiX~\cite{parker2010optix,parker2013optix} for ray traversal and NVRTC (NVIDIA Runtime Compilation)~\cite{nvidia2024nvrtc} for just-in-time compilation of CUDA device code~\cite{nvidia2024cuda}.
+
+\section{Geometric Modeling}
+
+The simulation supports procedural fiber geometry defined by cross-sectional shapes extruded along 3D curves.
+
+\subsection{Wavelet-Based Cross-Sections}
+\subsubsection{Theory}
+Arbitrary fiber cross-sections are parameterized using a Haar wavelet decomposition~\cite{daubechies1992ten,stollnitz1995wavelets}. A radial profile function $r(\theta)$ is reconstructed from a set of coefficients using the Inverse Discrete Wavelet Transform (IDWT)~\cite{oppenheim1999discrete}. The Haar wavelet basis consists of a scaling function $\phi(t)$ and a family of wavelets $\psi_{j,k}(t)$. The inverse transform for a single level $j$ maps approximation coefficients $a_j$ and detail coefficients $d_j$ to the next finer level $a_{j+1}$:
+
+\begin{equation}
+    a_{j+1}[2k] = \frac{a_j[k] + d_j[k]}{\sqrt{2}}, \quad a_{j+1}[2k+1] = \frac{a_j[k] - d_j[k]}{\sqrt{2}}
+\end{equation}
+
+\subsubsection{Implementation}
+The function \texttt{decode\_haar\_wavelets} (Lines 254-312) implements the inverse Haar transform. It iteratively applies \texttt{ihaar\_single\_level} to expand the coefficient vector until the target resolution is reached.
+
+\begin{lstlisting}[caption=Inverse Haar Transform Implementation]
+static void ihaar_single_level(const std::vector<float>& cA, const std::vector<float>& cD, std::vector<float>& out) {
+    size_t n = cA.size();
+    out.resize(n * 2);
+    float sqrt2_inv = 1.0f / std::sqrt(2.0f);
+    for (size_t i = 0; i < n; ++i) {
+        float a = cA[i] * sqrt2_inv;
+        float d = cD[i] * sqrt2_inv;
+        out[2 * i]     = a + d;  // even sample
+        out[2 * i + 1] = a - d;  // odd sample
+    }
+}
+\end{lstlisting}
+
+The resulting radial profile is converted to 2D Cartesian coordinates in \texttt{build\_cross\_section\_local}:
+\begin{equation}
+    x_i = r_i \cos(\theta_i + \phi_{rot}), \quad y_i = r_i \sin(\theta_i + \phi_{rot})
+\end{equation}
+
+\subsection{Curve Extrusion \& Parallel Transport}
+\subsubsection{Theory}
+To extrude the cross-section along a 3D curve $\mathbf{C}(t)$ without inducing unwanted twisting, we employ the parallel transport method (Bishop frame)~\cite{bishop1975frame,bishop1975there}. Given a tangent vector $\mathbf{T}$, we maintain a normal $\mathbf{N}$ and binormal $\mathbf{B}$. When moving from point $i$ to $i+1$, the frame is updated by rotating the previous frame around the axis $\mathbf{A} = \mathbf{T}_i \times \mathbf{T}_{i+1}$ by the angle $\alpha = \arccos(\mathbf{T}_i \cdot \mathbf{T}_{i+1})$.
+
+The rotation is performed using the Rodrigues' rotation formula~\cite{pharr2022pbrt} for a vector $\mathbf{v}$:
+\begin{equation}
+    \mathbf{v}_{rot} = \mathbf{v} \cos\alpha + (\mathbf{A} \times \mathbf{v}) \sin\alpha + \mathbf{A}(\mathbf{A} \cdot \mathbf{v})(1 - \cos\alpha)
+\end{equation}
+
+\subsubsection{Implementation}
+This logic is encapsulated in \texttt{transport\_frame} (Lines 599-625). The initial frame is determined arbitrarily using a stable "up" vector in \texttt{initial\_frame}.
+
+\begin{lstlisting}[caption=Parallel Transport Frame Rotation]
+// Rodrigues rotation to align prev tangent to new tangent
+float3 axis = cross(prev.tangent, new_tangent);
+float sin_angle = length(axis);
+float cos_angle = dot(prev.tangent, new_tangent);
+
+// ... inside transport_frame ...
+auto rotate_vec = [&](const float3& v) -> float3 {
+    float3 k_cross_v = cross(axis, v);
+    return v * cos_angle + k_cross_v * sin_angle + axis * (dot(axis, v) * (1 - cos_angle));
+};
+\end{lstlisting}
+
+\section{Optical Physics (Device Code)}
+
+The core physics simulation occurs in the CUDA device code embedded in the string \texttt{kDeviceProgram}.
+
+\subsection{Polarization Decomposition}
+\subsubsection{Theory}
+To simulate polarized light interaction, the electric field $\mathbf{E}$ is decomposed into components parallel ($p$) and perpendicular ($s$) to the plane of incidence~\cite{born1999principles,jackson1999classical}. The plane of incidence is defined by the ray direction $\mathbf{k}$ and the surface normal $\mathbf{n}$.
+
+\begin{align}
+    \mathbf{s}_{dir} &= \frac{\mathbf{k} \times \mathbf{n}}{|\mathbf{k} \times \mathbf{n}|} \\
+    \mathbf{p}_{in} &= \mathbf{s}_{dir} \times \mathbf{k}
+\end{align}
+
+The field components are $E_s = \mathbf{E} \cdot \mathbf{s}_{dir}$ and $E_p = \mathbf{E} \cdot \mathbf{p}_{in}$.
+
+\subsubsection{Implementation}
+Implemented in \texttt{decompose\_polarization} (Lines 1162-1182). Special care is taken for normal incidence where the cross product vanishes.
+
+\subsection{Fresnel Equations}
+\subsubsection{Theory}
+The reflection and transmission coefficients for dielectric interfaces are given by the Fresnel equations~\cite{born1999principles,jackson1999classical}:
+
+\begin{align}
+    r_s &= \frac{n_1 \cos\theta_i - n_2 \cos\theta_t}{n_1 \cos\theta_i + n_2 \cos\theta_t} \\
+    r_p &= \frac{n_2 \cos\theta_i - n_1 \cos\theta_t}{n_2 \cos\theta_i + n_1 \cos\theta_t}
+\end{align}
+
+where $\theta_t$ is derived from Snell's Law: $n_1 \sin\theta_i = n_2 \sin\theta_t$. The power reflectance is $R_s = |r_s|^2$ and $R_p = |r_p|^2$.
+
+\subsubsection{Implementation}
+The function \texttt{fresnel\_polarized} (Lines 1138-1153) computes these coefficients. It handles Total Internal Reflection (TIR) when $\sin^2\theta_t > 1$.
+
+\subsection{Ray-Matter Interaction}
+\subsubsection{Theory}
+The simulation uses a Monte Carlo path tracing approach~\cite{pharr2022pbrt,veach1997metropolis,kajiya1986rendering}.
+\begin{enumerate}
+    \item \textbf{Intersection}: Ray-triangle intersection provided by OptiX~\cite{parker2013optix}.
+    \item \textbf{Absorption}: Inside the medium, intensity decays according to Beer-Lambert law~\cite{bohren1983absorption}: $I(d) = I_0 e^{-\kappa d}$.
+    \item \textbf{Scattering Event}: At the interface, a probabilistic decision (Russian Roulette) is made to reflect or refract based on the unpolarized Fresnel reflectance $F = \frac{1}{2}(R_s + R_p)$.
+    \item \textbf{Field Update}: The polarization vector $\mathbf{E}$ is updated. Upon reflection, the $p$-component flips phase relative to the propagation direction. Upon refraction, amplitudes are scaled by transmission coefficients $t_s = 1+r_s, t_p = (1+r_p)\frac{n_1}{n_2}$ (or equivalently via energy conservation relations used in the code).
+\end{enumerate}
+
+\subsubsection{Implementation}
+The \texttt{\_\_closesthit\_\_ch} program (Lines 1320-1425) handles this logic.
+
+\begin{lstlisting}[caption=Closest Hit Shader Logic]
+// Apply absorption if inside fiber
+if (!entering) {
+    float absorption = expf(-optixLaunchParams.extinction_k * t);
+    prd->throughput *= absorption;
+}
+
+// Russian roulette
+if (xi < fresnel) {
+    // Reflection
+    newDir = reflect(rd, n);
+    // Update E-field...
+} else {
+    // Refraction
+    if (!refract(rd, n, eta, newDir)) {
+        // TIR -> Reflect
+    } else {
+        // Transmit
+        // Update E-field with transmission coefficients...
+    }
+}
+\end{lstlisting}
+
+\section{Ray Generation and Detection}
+
+\subsection{Ray Generation}
+\subsubsection{Implementation}
+The \texttt{\_\_raygen\_\_rg} program (Lines 1428-1493) generates rays.
+\begin{itemize}
+    \item \textbf{Basis Construction}: An orthonormal basis $(u, v, w)$ is constructed where $w = -\mathbf{w}_i$ (incident direction).
+    \item \textbf{Spatial Sampling}: Rays are launched from a disk perpendicular to the incident direction to uniformly sample the fiber cross-section.
+    \begin{equation}
+        \mathbf{o} = r \cos\theta \cdot \mathbf{u} + r \sin\theta \cdot \mathbf{v} - R_{start} \cdot \mathbf{w}_i
+    \end{equation}
+\end{itemize}
+
+\subsection{Far-Field Detection}
+\subsubsection{Theory}
+Scattered rays that escape the bounding volume are captured in the "Miss" shader. The direction $\mathbf{d}$ is converted to spherical coordinates $(\theta_o, \phi_o)$ and binned into a 2D histogram representing the BSDF~\cite{nicodemus1977geometrical}.
+
+\begin{align}
+    \theta_o &= \arcsin(d_z) \\
+    \phi_o &= \text{atan2}(d_y, d_x)
+\end{align}
+
+To simulate a physical detector with a finite aperture, we use Gaussian kernel splatting~\cite{oppenheim1999discrete,szeliski2010computer}. Each ray contributes to neighboring bins with weights following a 2D Gaussian profile. The optimal kernel width $\sigma \approx 0.8^\circ$ provides smooth interpolation for $1^\circ$ bins~\cite{press2007numerical}. Analytical normalization by $2\pi\sigma^2$ ensures energy conservation, and solid angle weighting by $1/\cos\theta$ converts hit counts to proper radiance units~\cite{nicodemus1977geometrical,arvo1995applications}.
+
+\subsubsection{Implementation}
+The \texttt{\_\_miss\_\_ms} program (Lines 1213-1317) implements the binning. It supports a "splatting" approach where a single ray contributes to multiple neighboring bins if the acceptance cone overlaps them, smoothing the resulting distribution.
+
+\begin{lstlisting}[caption=Histogram Binning with Acceptance Cone]
+float cos_angle = rd.x * bin_dir.x + rd.y * bin_dir.y + rd.z * bin_dir.z;
+if (cos_angle >= acceptance_cos) {
+    int bin_idx = t_idx * optixLaunchParams.n_phi_bins + p_idx;
+    atomicAdd(&optixLaunchParams.out_histogram[bin_idx], contribution);
+}
+\end{lstlisting}
+
+\section{System Architecture}
+
+\subsection{Runtime Compilation (NVRTC)}
+The application embeds the CUDA device code as a string constant. At runtime, \texttt{compile\_device\_to\_ptx} (Lines 1498-1534) invokes the NVRTC library to compile this C++ CUDA code into PTX (Parallel Thread Execution) assembly. This allows the application to be distributed as a single executable without separate \texttt{.ptx} files and enables runtime parameterization of constants if needed.
+
+\subsection{OptiX Pipeline}
+The OptiX pipeline is constructed in \texttt{build\_pipeline\_from\_ptx}. It defines the ray generation, miss, and closest hit programs. The Shader Binding Table (SBT) connects these programs to data. The geometry is built into a Geometry Acceleration Structure (GAS) in \texttt{build\_gas\_for\_triangles}, which OptiX uses for efficient ray-triangle intersection.
+
+\subsection{Configuration}
+The simulation is fully data-driven via JSON configuration files, parsed into C++ structures (`AppConfig`) using the `nlohmann/json` library. This allows for batch execution of spectral sweeps (looping over wavelengths) and angular sweeps (looping over $\theta_i, \phi_i$) as seen in the `run_simulation` function.
+\section{Conclusion}
+This implementation combines rigorous electromagnetic theory with state-of-the-art GPU ray tracing technology to enable accurate, efficient simulation of light scattering from complex fiber microstructures. The use of analytical normalization, optimal Gaussian kernels, and solid angle corrections ensures both physical accuracy and computational efficiency.
+
+\printbibliography
+\end{document}

@@ -1,0 +1,282 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Virtual Goniometer Configuration",
+  "description": "Configuration for fiber scattering simulation. All angles in degrees, lengths in micrometers (um)",
+  "type": "object",
+  "properties": {
+    "_README": {
+      "type": "string",
+      "description": "Documentation note - ignored by simulation"
+    },
+    "output": {
+      "type": "object",
+      "description": "Controls where and how results are saved",
+      "properties": {
+        "base_name": {
+          "type": "string",
+          "description": "Prefix for output files. Final name combines this with fiber info (e.g., hex_circular_7fiber_r1)"
+        },
+        "output_dir": {
+          "type": "string",
+          "description": "Root directory for all output. Subdirectories created per simulation if auto_subdir=true"
+        },
+        "auto_subdir": {
+          "type": "boolean",
+          "description": "If true, creates subdirectory per simulation (e.g., results/hex_circular_7fiber_r1/). If false, all files go directly in output_dir"
+        },
+        "save_plots": {
+          "type": "boolean",
+          "description": "If true, automatically runs plot_script after simulation completes"
+        },
+        "plot_script": {
+          "type": "string",
+          "description": "Python script to generate plots. Called with CSV path as argument"
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "description": "Input fiber distribution files. Determines fiber positions, shapes, and arrangement",
+      "properties": {
+        "distribution_single_json": {
+          "type": "string",
+          "description": "Single-fiber distribution (1 fiber at origin). Used when sim_multi=false"
+        },
+        "distribution_multi_json": {
+          "type": "string",
+          "description": "Multi-fiber distribution (hexagonal array). Used when sim_multi=true. Contains fiber positions, radii, and cross-section shapes"
+        },
+        "curves_txt": {
+          "type": "string",
+          "description": "Optional: Fourier coefficients for fiber cross-sections. If empty, uses circular cross-section or coeffs from distribution JSON"
+        },
+        "sim_multi": {
+          "type": "boolean",
+          "description": "If true, simulates full fiber bundle (distribution_multi). If false, simulates single fiber (distribution_single). Multi-fiber shows inter-fiber scattering effects"
+        }
+      }
+    },
+    "geometry": {
+      "type": "object",
+      "description": "Fiber mesh generation parameters. Affects simulation accuracy and performance",
+      "properties": {
+        "fiber_length_um": {
+          "type": "number",
+          "description": "Length of fiber cylinder in z-direction (um). Should be long enough that rays fully traverse fiber. Typical: 50-200um"
+        },
+        "decode_resolution": {
+          "type": "integer",
+          "description": "Number of points around fiber circumference when decoding Fourier cross-section. Higher = smoother curves, more triangles. Typical: 64-256"
+        },
+        "mesh_slices_z": {
+          "type": "integer",
+          "description": "Number of mesh slices along fiber length. More slices = better curved surface approximation. Typical: 4-16. Total triangles ≈ decode_resolution × mesh_slices_z × 2"
+        },
+        "use_caps": {
+          "type": "boolean",
+          "description": "If true, adds end caps to fiber cylinders. Required for proper ray termination. Only set false for debugging"
+        }
+      }
+    },
+    "materials": {
+      "type": "object",
+      "description": "Optical properties of fiber material. Determines refraction and absorption behavior",
+      "properties": {
+        "ext_ior": {
+          "type": "number",
+          "description": "External index of refraction (surrounding medium). 1.0 = air/vacuum, 1.33 = water. Affects critical angle and Fresnel reflectance"
+        },
+        "ior_source": {
+          "type": "string",
+          "enum": ["cauchy", "constant"],
+          "description": "How to compute fiber IOR: 'cauchy' uses Cauchy equation n(λ)=A+B/λ², 'constant' uses constant_n for all wavelengths"
+        },
+        "cauchy_A": {
+          "type": "number",
+          "description": "Cauchy A coefficient (base refractive index). Typical polymers: 1.45-1.60. Higher = more refraction. Only used when ior_source='cauchy'"
+        },
+        "cauchy_B": {
+          "type": "number",
+          "description": "Cauchy B coefficient (dispersion, um²). Controls wavelength dependence. Higher = more dispersion (blue bends more than red). Typical: 0.004-0.02. Only used when ior_source='cauchy'"
+        },
+        "extinction_k": {
+          "type": "number",
+          "description": "Absorption coefficient (imaginary part of complex IOR). Higher = more absorption per unit length. 0 = transparent. Affects throughput attenuation"
+        },
+        "constant_n": {
+          "type": "number",
+          "description": "Fixed IOR when ior_source='constant'. Ignores wavelength dependence"
+        },
+        "roughness": {
+          "type": "object",
+          "description": "Surface roughness parameters for realistic fiber scattering (Marschner 2003, Aliaga 2017)",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "If true, applies surface roughness model"
+            },
+            "type": {
+              "type": "string",
+              "enum": ["beckmann", "ggx"],
+              "description": "Microfacet distribution type"
+            },
+            "longitudinal_roughness": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "description": "Roughness along fiber axis (βₗ). Typical: 0.05-0.3"
+            },
+            "azimuthal_roughness": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "description": "Roughness around fiber circumference (βₐ). Typical: 0.15-0.4"
+            },
+            "eccentricity": {
+              "type": "number",
+              "minimum": 0.0,
+              "maximum": 1.0,
+              "description": "Fiber cross-section eccentricity. Circular ≈ 0.85-0.95"
+            },
+            "scale_shift": {
+              "type": "number",
+              "minimum": -5.0,
+              "maximum": 5.0,
+              "description": "Scale tilt angle shift in degrees. Typical: -3° to +3°"
+            }
+          },
+          "required": ["enabled"]
+        }
+      }
+    },
+    "scan": {
+      "type": "object",
+      "description": "Defines the parameter space to scan. Each combination of (wavelength, theta_i, phi_i) produces one histogram. Output bins defined by theta_o × phi_o grid",
+      "properties": {
+        "wavelengths_nm": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "Wavelengths to simulate (nanometers). Affects IOR via Cauchy equation. More wavelengths = longer runtime but shows dispersion effects. Typical: 400-700nm visible"
+        },
+        "theta_i_deg": {
+          "type": "object",
+          "description": "Incident polar angle range (degrees from xy-plane). 0° = normal incidence (perpendicular to fiber axis). 90° = grazing along fiber. {start, end, step} format",
+          "properties": {
+            "start": { "type": "number", "description": "Starting angle (degrees)" },
+            "end": { "type": "number", "description": "Ending angle (degrees, inclusive)" },
+            "step": { "type": "number", "description": "Step size (degrees). Angles generated: start, start+step, ..., end" }
+          }
+        },
+        "phi_i_deg": {
+          "type": "object",
+          "description": "Incident azimuthal angle range (degrees in xy-plane from +x). Rotates incident direction around fiber. For symmetric fibers, φ_i doesn't matter much at θ_i=0",
+          "properties": {
+            "start": { "type": "number", "description": "Starting angle (degrees)" },
+            "end": { "type": "number", "description": "Ending angle (degrees, inclusive)" },
+            "step": { "type": "number", "description": "Step size (degrees)" }
+          }
+        },
+        "alpha_deg": {
+          "type": "array",
+          "items": { "type": "number" },
+          "description": "Polarization angle (degrees). For TEM wave, rotates E and H field vectors around propagation direction k. 0° = s-polarized (E perpendicular to plane of incidence), 90° = p-polarized (E in plane of incidence). Multiple values can average over polarization states"
+        },
+        "theta_o_deg": {
+          "type": "object",
+          "description": "Output polar angle bins (degrees). -90 to +90 covers full hemisphere. Step size determines angular resolution. Smaller step = finer resolution but more noise per bin",
+          "properties": {
+            "start": { "type": "number", "description": "Starting angle (degrees). Use -90 for full hemisphere" },
+            "end": { "type": "number", "description": "Ending angle (degrees). Use +90 for full hemisphere" },
+            "step": { "type": "number", "description": "Bin size (degrees). 1° = 181 bins. Finer = more resolution but noisier" }
+          }
+        },
+        "phi_o_deg": {
+          "type": "object",
+          "description": "Output azimuthal angle bins (degrees). 0-360 covers full circle. Total bins = n_theta × n_phi. More bins = more rays needed for smooth results",
+          "properties": {
+            "start": { "type": "number", "description": "Starting angle (degrees). Usually 0" },
+            "end": { "type": "number", "description": "Ending angle (degrees). Usually 360" },
+            "step": { "type": "number", "description": "Bin size (degrees). 1° = 360 bins" }
+          }
+        }
+      }
+    },
+    "integrator": {
+      "type": "object",
+      "description": "Ray tracing parameters. Controls simulation quality and performance",
+      "properties": {
+        "spp": {
+          "type": "integer",
+          "description": "Samples per pixel (rays per batch). Total rays = spp × batch_size. More rays = smoother results, less Monte Carlo noise. Typical: 1024-16384. Double spp → halve noise variance"
+        },
+        "batch_size": {
+          "type": "integer",
+          "description": "Number of parallel ray batches. Total rays = spp × batch_size. Limited by GPU memory. Larger batch_size = better GPU utilization. Typical: 256-2048"
+        },
+        "seed": {
+          "type": "integer",
+          "description": "Random seed for reproducibility. Same seed + same config = identical results. Change seed to get different random samples for averaging"
+        },
+        "max_bounces": {
+          "type": "integer",
+          "description": "Maximum ray bounces (reflections/refractions). Higher = more accurate for complex multi-fiber scattering. Lower = faster. Rays exceeding this are terminated. Typical: 4-16"
+        }
+      }
+    },
+    "detector": {
+      "type": "object",
+      "description": "Virtual detector configuration. Controls how scattered rays are binned into the histogram",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["farfield", "nearfield"],
+          "description": "Detection mode: 'farfield' bins by exit direction (angles). 'nearfield' for spatial detection (future)"
+        },
+        "radius_um": {
+          "type": "number",
+          "description": "Not currently used in farfield mode. Reserved for nearfield detector radius"
+        },
+        "acceptance_mode": {
+          "type": "string",
+          "enum": ["fixed", "uniform", "factor"],
+          "description": "'fixed' = constant acceptance cone (acceptance_angle_deg). 'uniform' = cone matches bin step size. 'factor' = cone = step × factor"
+        },
+        "acceptance_angle_deg": {
+          "type": "number",
+          "description": "⭐ MAIN SMOOTHING CONTROL ⭐ Half-angle of detector acceptance cone (degrees). Each ray contributes to ALL bins within this angle of its exit direction. Larger = smoother but blurs fine features. 5° = sharp/noisy, 15° = smooth, 30° = very blurred. Must be ≥ bin step size to avoid gaps. This simulates a real detector with finite aperture - no post-processing needed!"
+        }
+      }
+    },
+    "symmetry": {
+      "type": "object",
+      "description": "Symmetry settings to reduce simulation time. Uses symmetry to calculate fewer angles and mirrors results. Matches BEM conventions.",
+      "properties": {
+        "single_sym_x": {
+          "type": "boolean",
+          "description": "Single fiber: X-axis symmetry (reflection across YZ plane). True for symmetric cross-sections (circular, square)"
+        },
+        "single_sym_y": {
+          "type": "boolean",
+          "description": "Single fiber: Y-axis symmetry (reflection across XZ plane). True for symmetric cross-sections"
+        },
+        "single_sym_z": {
+          "type": "boolean",
+          "description": "Single fiber: Z-axis symmetry (theta reciprocity). True for infinite cylinders - only simulate theta_i >= 0"
+        },
+        "multi_sym_x": {
+          "type": "boolean",
+          "description": "Multi-fiber bundle: X-axis symmetry. Depends on bundle arrangement - usually false for random/asymmetric bundles"
+        },
+        "multi_sym_y": {
+          "type": "boolean",
+          "description": "Multi-fiber bundle: Y-axis symmetry. Depends on bundle arrangement - usually false for random/asymmetric bundles"
+        },
+        "multi_sym_z": {
+          "type": "boolean",
+          "description": "Multi-fiber bundle: Z-axis symmetry (theta reciprocity). Usually true for bundles aligned along z-axis"
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "./goniometer_config.schema.json",
+  
+  "output": {
+    "base_name": "hexagonal",
+    "output_dir": "results",
+    "auto_subdir": true,
+    "save_plots": true,
+    "plot_script": "scripts/plot_scattering.py"
+  },
+  
+  "paths": {
+    "distribution_single_json": "shape_distributions\\hex_circular_19fiber_r1\\distribution_single.json",
+    "distribution_multi_json": "shape_distributions\\hex_circular_19fiber_r1\\distribution_multi.json",
+    "curves_txt": "",
+    "sim_multi": true
+  },
+  
+  "geometry": {
+    "fiber_length_um": 200.0,
+    "decode_resolution": 256,
+    "mesh_slices_z": 16,
+    "use_caps": true
+  },
+  
+  "materials": {
+    "ext_ior": 1.0,
+    "ior_source": "cauchy",
+    "cauchy_A": 1.53,
+    "cauchy_B": 0.01,
+    "extinction_k": 0.003,
+    "constant_n": 1.54,
+    "roughness": {
+      "enabled": true,
+      "type": "beckmann",
+      "longitudinal_roughness": 0.05,
+      "azimuthal_roughness": 0.15,
+      "eccentricity": 0.85,
+      "scale_shift": 2.0
+    }
+  },
+  
+  "scan": {
+    "wavelengths_nm": [400,700],
+    "theta_i_deg": { "start": 0, "end": 45, "step": 45 },
+    "phi_i_deg": { "start": 0, "end": 45, "step": 45 },
+    "alpha_deg": [0, 90],
+    "theta_o_deg": { "start": -90, "end": 90, "step": 1 },
+    "phi_o_deg": { "start": 0, "end": 360, "step": 1 }
+  },
+
+  "integrator": {
+    "spp": 65536,
+    "batch_size": 1024,
+    "seed": 1337,
+    "max_bounces": 4
+  },
+  
+  "detector": {
+    "mode": "farfield",
+    "radius_um": 5.0,
+    "acceptance_mode": "fixed",
+    "acceptance_angle_deg": 1.0
+  }
+}

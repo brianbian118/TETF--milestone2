@@ -1,0 +1,34 @@
+{
+  "shape": "circular",
+  "radius": 2.0000000000000018,
+  "n_coeffs": 8,
+  "n_fibers": 1,
+  "metadata": {
+    "type": "hexagonal_rings",
+    "num_rings": 0,
+    "fiber_radius_um": 1.0,
+    "gap_um": 0.1,
+    "pitch_um": 2.100000000000002,
+    "layout_mode": "hexagonal",
+    "rotation_variation_deg": 0.0,
+    "rotation_optimized": true
+  },
+  "fibers": [
+    {
+      "x": 0.0,
+      "y": 0.0,
+      "scale": 1.0,
+      "rotation": 0.0,
+      "wavelets": [
+        8.000000000000002,
+        8.000000000000002,
+        8.000000000000002,
+        8.000000000000002,
+        8.000000000000002,
+        8.000000000000002,
+        8.000000000000002,
+        8.000000000000002
+      ]
+    }
+  ]
+}

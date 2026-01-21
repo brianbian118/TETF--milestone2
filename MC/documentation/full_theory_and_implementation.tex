@@ -1,0 +1,280 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{physics}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{bm}
+\usepackage{tikz}
+\usepackage{float}
+\usepackage[backend=bibtex,style=numeric,sorting=none]{biblatex}
+\addbibresource{refs.bib}
+
+% Layout settings
+\geometry{left=20mm, right=20mm, top=20mm, bottom=20mm}
+
+% Code listing style
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=2,
+    language=C++
+}
+
+\lstset{style=mystyle}
+
+\title{\textbf{Virtual Goniometer: Comprehensive Physics \& Implementation Reference}}
+\author{Documentation}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Introduction}
+This document provides a rigorous description of the physics, mathematics, and implementation details of the \texttt{virtual\_goniometer\_gpu\_nvrtc.cu} simulation kernel. The software is a spectral, polarization-aware Monte Carlo ray tracer designed to simulate light scattering from micron-scale fibers. The implementation leverages GPU-accelerated ray tracing using NVIDIA OptiX~\cite{parker2010optix,parker2013optix,nvidia2024optix} with runtime compilation via NVRTC~\cite{nvidia2024nvrtc,nvidia2024cuda}.
+
+\subsection{3D Nature of the Simulation}
+It is important to distinguish this simulation from 2.5D solvers often used in fiber optics (which assume infinite, straight cylinders and solve in 2D). This code implements a \textbf{full 3D Monte Carlo path tracer}~\cite{pharr2022pbrt,kajiya1986rendering} capable of handling arbitrary geometry and multi-bounce light transport.
+\begin{itemize}
+    \item \textbf{3D Geometry}: The fibers are fully meshed 3D objects. They can be curved, have finite lengths, and include end-caps. The solver does not assume translational invariance along the fiber axis.
+    \item \textbf{3D Light Transport}: Rays are traced in 3D space. Reflection and refraction events calculate 3D direction vectors and polarization updates without planar approximations.
+\end{itemize}
+
+\section{Coordinate Systems and Geometry}
+
+\subsection{Global Coordinate System}
+The simulation operates in a right-handed Cartesian coordinate system $(x, y, z)$.
+\begin{itemize}
+    \item \textbf{Fiber Axis}: Generally aligned along the $z$-axis.
+    \item \textbf{Transverse Plane}: The $xy$-plane.
+    \item \textbf{Angles}:
+    \begin{itemize}
+        \item $\theta$: Polar angle measured from the $xy$-plane. $\theta = 90^\circ$ is $+z$, $\theta = -90^\circ$ is $-z$.
+        \item $\phi$: Azimuthal angle in the $xy$-plane, measured from $+x$ towards $+y$.
+    \end{itemize}
+\end{itemize}
+
+The conversion from spherical angles $(\theta, \phi)$ to a direction vector $\mathbf{d}$ is given by:
+\begin{equation}
+    \mathbf{d} = \begin{pmatrix}
+    \cos\theta \cos\phi \\
+    \cos\theta \sin\phi \\
+    \sin\theta
+    \end{pmatrix}
+\end{equation}
+This convention differs from standard physics spherical coordinates (where $\theta$ is usually from $+z$) to better match cylindrical scattering literature.
+
+\subsection{Wavelet-Based Fiber Geometry}
+The cross-sectional shape of fibers is defined procedurally using Haar wavelets~\cite{daubechies1992ten,stollnitz1995wavelets}, enabling compact representation of complex fiber cross-sections.
+
+\subsubsection{Haar Wavelet Reconstruction}
+The radial profile $r(t)$ of the fiber cross-section is reconstructed from a set of coefficients using the Inverse Discrete Wavelet Transform (IDWT)~\cite{oppenheim1999discrete}. The Haar basis functions are:
+\begin{equation}
+    \psi(t) = \begin{cases} 
+    1 & 0 \le t < 1/2 \\
+    -1 & 1/2 \le t < 1 \\
+    0 & \text{otherwise}
+    \end{cases}
+\end{equation}
+
+The reconstruction algorithm (Inverse Discrete Wavelet Transform) is implemented in \texttt{decode\_haar\_wavelets}. For a signal $S$ of length $N$, one step of the inverse transform takes approximation coefficients $A$ and detail coefficients $D$ (each length $N/2$) to produce:
+\begin{align}
+    S[2k] &= \frac{A[k] + D[k]}{\sqrt{2}} \\
+    S[2k+1] &= \frac{A[k] - D[k]}{\sqrt{2}}
+\end{align}
+This preserves energy (L2 norm) due to the $\frac{1}{\sqrt{2}}$ factor. The code iterates this process from the coarsest level (single DC coefficient) up to the target resolution.
+
+\subsubsection{Mesh Generation}
+The reconstructed radial profile $r_i$ at discrete angles $\varphi_i = \frac{2\pi i}{N}$ defines the vertices in the local frame:
+\begin{equation}
+    \mathbf{v}_{local, i} = \begin{pmatrix} r_i \cos(\varphi_i + \rho) \\ r_i \sin(\varphi_i + \rho) \\ 0 \end{pmatrix}
+\end{equation}
+where $\rho$ is the fiber rotation.
+
+\subsection{Curve Extrusion and Parallel Transport}
+To model bent fibers, the cross-section is extruded along a parametric curve $\mathbf{C}(t)$. To define the orientation of the cross-section along the curve, we use a moving frame $\{\mathbf{T}, \mathbf{N}, \mathbf{B}\}$.
+
+\subsubsection{Bishop Frame (Parallel Transport)}
+Standard Frenet-Serret frames are unstable at inflection points (where curvature vanishes). We use the Bishop frame (Parallel Transport Frame)~\cite{bishop1975frame,bishop1975there} which minimizes twist and provides robust geometric transport along curves.
+Given a tangent $\mathbf{T}(t) = \frac{\mathbf{C}'(t)}{||\mathbf{C}'(t)||}$, the frame evolution is defined by transporting the normal vector $\mathbf{N}$ such that its derivative is parallel to $\mathbf{T}$:
+\begin{equation}
+    \frac{d\mathbf{N}}{dt} \propto \mathbf{T}
+\end{equation}
+Discretely, to move from frame $i$ to $i+1$:
+\begin{enumerate}
+    \item Compute rotation axis: $\mathbf{A} = \mathbf{T}_i \times \mathbf{T}_{i+1}$.
+    \item Compute rotation angle: $\alpha = \arccos(\mathbf{T}_i \cdot \mathbf{T}_{i+1})$.
+    \item Rotate $\mathbf{N}_i$ and $\mathbf{B}_i$ about $\mathbf{A}$ by $\alpha$ to get $\mathbf{N}_{i+1}, \mathbf{B}_{i+1}$.
+\end{enumerate}
+This is implemented in \texttt{transport\_frame} using Rodrigues' rotation formula.
+
+\section{Electromagnetic Physics}
+
+The simulation solves the vector radiative transfer equation using a Monte Carlo estimator~\cite{pharr2022pbrt,veach1997metropolis}, explicitly tracking polarization state throughout light transport~\cite{jackson1999classical,born1999principles}.
+
+\subsection{Polarization State}
+Light is represented by a ray carrying:
+\begin{itemize}
+    \item \textbf{Throughput} $W$ (Scalar intensity/energy).
+    \item \textbf{Polarization Vector} $\mathbf{E}$ (Unit vector indicating electric field oscillation direction).
+\end{itemize}
+Note: The code tracks the \textit{direction} of the E-field explicitly rather than using Stokes vectors or Jones matrices. This is valid for pure states in a Monte Carlo context.
+
+\subsection{Interface Physics}
+When a ray with direction $\mathbf{d}_i$ hits a surface with normal $\mathbf{n}$, we define the local interaction geometry.
+
+\subsubsection{Decomposition into s and p modes}
+The electric field $\mathbf{E}_{inc}$ is decomposed into components perpendicular ($s$, senkrecht) and parallel ($p$) to the plane of incidence.
+\begin{align}
+    \mathbf{s}_{dir} &= \frac{\mathbf{d}_i \times \mathbf{n}}{||\mathbf{d}_i \times \mathbf{n}||} \quad \text{(Perpendicular to plane of incidence)} \\
+    \mathbf{p}_{in} &= \mathbf{s}_{dir} \times \mathbf{d}_i \quad \text{(Parallel to plane, perpendicular to ray)}
+\end{align}
+The amplitudes are:
+\begin{equation}
+    E_s = \mathbf{E}_{inc} \cdot \mathbf{s}_{dir}, \quad E_p = \mathbf{E}_{inc} \cdot \mathbf{p}_{in}
+\end{equation}
+This is implemented in \texttt{decompose\_polarization}.
+
+\subsubsection{Fresnel Equations (Dielectric)}
+We compute the power reflectance for each component using the Fresnel equations for dielectric interfaces~\cite{born1999principles,jackson1999classical}. Let $n_1$ be the refractive index of the incident medium and $n_2$ the transmitted medium.
+Using Snell's Law: $n_1 \sin\theta_i = n_2 \sin\theta_t$.
+The amplitude reflection coefficients are:
+\begin{align}
+    r_s &= \frac{n_1 \cos\theta_i - n_2 \cos\theta_t}{n_1 \cos\theta_i + n_2 \cos\theta_t} \\
+    r_p &= \frac{n_2 \cos\theta_i - n_1 \cos\theta_t}{n_2 \cos\theta_i + n_1 \cos\theta_t}
+\end{align}
+The power reflectances are $R_s = |r_s|^2$ and $R_p = |r_p|^2$.
+The effective unpolarized Fresnel reflectance (used for the Russian Roulette probability) is:
+\begin{equation}
+    F_{eff} = \frac{R_s |E_s|^2 + R_p |E_p|^2}{|E_s|^2 + |E_p|^2}
+\end{equation}
+This is implemented in \texttt{\_\_closesthit\_\_ch}.
+
+\subsection{Scattering Events}
+
+\subsubsection{Reflection}
+If the ray reflects (probability $F_{eff}$):
+\begin{itemize}
+    \item Direction: $\mathbf{d}_{r} = \mathbf{d}_i - 2(\mathbf{d}_i \cdot \mathbf{n})\mathbf{n}$.
+    \item Polarization Update: The $s$-component maintains phase (relative to the surface tangent), while the $p$-component flips orientation relative to the propagation direction to maintain the right-handed triad $(\mathbf{d}, \mathbf{E}, \mathbf{H})$.
+    \begin{equation}
+        \mathbf{p}_{out} = \mathbf{s}_{dir} \times \mathbf{d}_r
+    \end{equation}
+    \begin{equation}
+        \mathbf{E}_{new} = E_s \mathbf{s}_{dir} + E_p \mathbf{p}_{out}
+    \end{equation}
+    (Note: The code implementation effectively assumes the reflection coefficients $r_s, r_p$ are handled via the probability weight, and simply constructs the new geometry vector).
+\end{itemize}
+
+\subsubsection{Refraction}
+If the ray transmits (probability $1 - F_{eff}$):
+\begin{itemize}
+    \item Direction: Computed via vector Snell's law in \texttt{refract}:
+    \begin{equation}
+        \mathbf{d}_t = \eta \mathbf{d}_i + (\eta \cos\theta_i - \sqrt{1 - \eta^2(1-\cos^2\theta_i)}) \mathbf{n}, \quad \eta = \frac{n_1}{n_2}
+    \end{equation}
+    \item Polarization Update: The code modifies the polarization vector to account for differential transmission of $s$ and $p$ components.
+    \begin{equation}
+        \mathbf{E}_{new} = E_s (1 - \sqrt{R_s}) \mathbf{s}_{dir} + E_p (1 - \sqrt{R_p}) \mathbf{p}_{out}
+    \end{equation}
+    This heuristic scales the components by their amplitude transmission factors to rotate the polarization vector towards the axis of higher transmission.
+\end{itemize}
+
+\subsection{Absorption}
+Inside the fiber medium, the ray intensity attenuates according to the Beer-Lambert law~\cite{bohren1983absorption}.
+\begin{equation}
+    W_{new} = W_{old} \cdot e^{-\kappa d}
+\end{equation}
+where $\kappa$ is the extinction coefficient (\texttt{extinction\_k}) and $d$ is the distance traveled (\texttt{optixGetRayTmax()}).
+
+\section{Monte Carlo Integration}
+
+\subsection{Ray Generation Strategy}
+To compute the scattering cross-section, we simulate a plane wave illuminating the fiber.
+\begin{itemize}
+    \item \textbf{Incident Direction}: $\mathbf{w}_i$ defined by $(\theta_i, \phi_i)$.
+    \item \textbf{Sampling Domain}: A disk of radius $R_{domain}$ perpendicular to $\mathbf{w}_i$.
+    \item \textbf{Ray Origin}: Sampled uniformly on this disk.
+    \begin{equation}
+        p(u, v) = \frac{1}{\pi R_{domain}^2}
+    \end{equation}
+\end{itemize}
+The code generates rays in \texttt{\_\_raygen\_\_rg} using concentric disk sampling (or simple rejection/polar sampling).
+
+\subsection{Far-Field Estimation}
+The simulation estimates the Bidirectional Scattering Distribution Function (BSDF)~\cite{nicodemus1977geometrical,pharr2022pbrt}.
+Rays that exit the scene (miss geometry) are recorded in \texttt{\_\_miss\_\_ms}.
+The exit direction $\mathbf{d}_{out}$ is converted to $(\theta_o, \phi_o)$ for accumulation in the far-field hemisphere.
+
+\subsubsection{Histogram Binning}
+The far-field sphere is discretized into bins of size $\Delta\theta \times \Delta\phi$.
+To reduce aliasing and simulate a physical detector aperture, the code employs Gaussian kernel splatting~\cite{oppenheim1999discrete,szeliski2010computer}.
+\begin{itemize}
+    \item \textbf{Gaussian Detector Response}: Each ray contributes to neighboring bins with weights following a 2D Gaussian profile $w(\theta) = \exp(-\theta^2/2\sigma^2)$, where $\sigma \approx 0.8^\circ$ provides optimal smoothing for $1^\circ$ bins.
+    \item \textbf{Analytical Normalization}: The total contribution is normalized by the analytical Gaussian integral $2\pi\sigma^2$~\cite{press2007numerical}, ensuring energy conservation independent of bin boundaries.
+    \item \textbf{Solid Angle Weighting}: Bin contributions are weighted by $1/\cos\theta$ to convert raw hit counts to proper radiance units (W/sr)~\cite{nicodemus1977geometrical,arvo1995applications}, correcting for the compression of solid angle near the poles.
+\end{itemize}
+
+\section{Implementation Details}
+
+\subsection{NVRTC and OptiX Pipeline}
+The application uses a Just-In-Time (JIT) compilation workflow.
+\begin{enumerate}
+    \item \textbf{Source Embedding}: The CUDA C++ source is stored in `kDeviceProgram`.
+    \item \textbf{NVRTC Compilation}: `nvrtcCompileProgram` compiles this string to PTX assembly at runtime. This allows the compiler to optimize for the specific GPU architecture found on the user's machine.
+    \item \textbf{OptiX Module}: `optixModuleCreateFromPTX` lo\texttt{\_\_constant\_\_}
+    \item \textbf{Program Groups}: RayGen, Miss, and HitGroup programs are bound.
+    \item \textbf{SBT}: The Shader Binding Table is constructed to map geometry instances to these programs.
+\end{enumerate}
+
+\subsection{Data Structures}
+\begin{itemize}
+    \item \texttt{LaunchParams}: A constant memory structure (`__constant__`) used to pass global simulation parameters (IOR, dimensions, pointers to output buffers) to the device.
+    \item \texttt{PRD} (Per-Ray Data): The payload structure carried by OptiX rays, containing throughput, polarization vector, and random state.
+\end{itemize}
+
+\subsection{Random Number Generation}
+A PCG (Permuted Congruential Generator) hash function~\cite{oneill2014pcg} is used for high-performance, statistically sound random numbers with excellent decorrelation properties for parallel Monte Carlo sampling~\cite{press2007numerical}.
+\begin{lstlisting}
+static __device__ __forceinline__ unsigned int pcg_hash(unsigned int v) {
+    v ^= v >> 17; v *= 0xed5ad4bbU;
+    v ^= v >> 11; v *= 0xac4c1b51U;
+    v ^= v >> 15; v *= 0x31848babU;
+    v ^= v >> 14;
+    return v;
+}
+\end{lstlisting}
+The state is initialized using the pixel ID and sample index to ensure decorrelation.
+
+\section{Conclusion}
+This implementation combines classical electromagnetic theory with modern GPU ray tracing to provide a physically accurate, scalable simulation platform for fiber scattering analysis. The use of analytical normalization, solid angle corrections, and optimized Gaussian kernels ensures both computational efficiency and physical accuracy.
+
+\printbibliography
+
+\end{document}

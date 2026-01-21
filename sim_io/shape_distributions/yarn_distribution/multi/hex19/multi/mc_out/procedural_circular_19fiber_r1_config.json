@@ -1,0 +1,83 @@
+{
+  "$schema": "./goniometer_config.schema.json",
+  "_comment": "Configuration for simulating all yarn_distribution structures from Simulation Inputs",
+  "output": {
+    "base_name": "bcsdf_multi_hex19",
+    "output_dir": "C:/Users/Joel/Dropbox/Code/Wave Based Multi Scale Materials/sim_io/shape_distributions/yarn_distribution/multi/hex19",
+    "auto_subdir": false,
+    "save_plots": true,
+    "plot_script": "scripts/plot_scattering.py"
+  },
+  "paths": {
+    "_comment": "Paths will be set dynamically by simulate_session.py",
+    "distribution_single_json": "C:/Users/Joel/Dropbox/Code/Wave Based Multi Scale Materials/sim_io/shape_distributions/yarn_distribution/single/distribution.json",
+    "distribution_multi_json": "C:/Users/Joel/Dropbox/Code/Wave Based Multi Scale Materials/sim_io/shape_distributions/yarn_distribution/multi/hex19/distribution.json",
+    "sim_multi": true,
+    "curves_txt": ""
+  },
+  "geometry": {
+    "fiber_length_um": 200.0,
+    "decode_resolution": 256,
+    "mesh_slices_z": 16,
+    "use_caps": true
+  },
+  "materials": {
+    "ext_ior": 1.0,
+    "ior_source": "cauchy",
+    "cauchy_A": 1.53,
+    "cauchy_B": 0.01,
+    "extinction_k": 0.003,
+    "constant_n": 1.54,
+    "roughness": {
+      "enabled": true,
+      "type": "beckmann",
+      "longitudinal_roughness": 0.05,
+      "azimuthal_roughness": 0.15,
+      "eccentricity": 0.85,
+      "scale_shift": 2.0
+    }
+  },
+  "scan": {
+    "wavelengths_nm": [
+      400,
+      550,
+      700
+    ],
+    "theta_i_deg": {
+      "start": 0,
+      "end": 45,
+      "step": 15
+    },
+    "phi_i_deg": {
+      "start": 0,
+      "end": 45,
+      "step": 15
+    },
+    "alpha_deg": [
+      0,
+      90
+    ],
+    "theta_o_deg": {
+      "start": -90,
+      "end": 90,
+      "step": 2
+    },
+    "phi_o_deg": {
+      "start": 0,
+      "end": 360,
+      "step": 2
+    }
+  },
+  "integrator": {
+    "spp": 16384,
+    "batch_size": 1024,
+    "seed": 1337,
+    "max_bounces": 4
+  },
+  "detector": {
+    "mode": "farfield",
+    "radius_um": 5.0,
+    "acceptance_mode": "fixed",
+    "acceptance_angle_deg": 1.0
+  }
+}

@@ -1,0 +1,353 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb, amsfonts}
+\usepackage{physics}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage[square,sort,comma,numbers]{natbib}
+\usepackage{bm}
+\usepackage{subcaption}
+\usepackage{newunicodechar}
+\newunicodechar{≫}{\gg}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+% TikZ packages for inline figures
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.pathmorphing,positioning,angles,quotes}
+
+% Layout settings
+\geometry{left=25mm, right=25mm, top=25mm, bottom=25mm}
+
+\title{\textbf{Multi-Scale Wave-Based Appearance Models}}
+\author{Joel Johnson}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+% -------------------------------------------------------------------------
+% ABSTRACT
+% -------------------------------------------------------------------------
+\begin{abstract}
+Understanding and predicting material appearance across scales is a central challenge in computer graphics and computational physics. The appearance of woven textiles, hair, and other structured materials arises from hierarchical light–matter interactions that couple electromagnetic phenomena at the microscale with geometric and radiometric effects at larger scales. Cylindrical fibers, layered substrates, and anisotropic microstructures all exhibit complex scattering governed by both wave and ray optical regimes. Determining when wave effects such as diffraction, interference, and polarization coupling are significant requires connecting the physical size of structural features to the wavelength of illumination.
+
+This work develops a unified framework for \textit{wave-based multi-scale appearance modeling}, bridging computational electromagnetics, procedural geometry, and neural appearance modeling. While multiple electromagnetic solvers can be used, we leverage a lightweight BEM approach to facilitate faster generation of tabular BCSDFs for rendering, and learning neural surrogates. We use wavelets to efficiently represent various fiber cross-sections in a compact form ideal for simulation, rendering, and learned far-field fiber scattering models (Neural BCSDFs).
+
+The high-dimensional scattering data generated from these simulations is compressed using differentiable neural representations—specifically hypernetworks—that retain physical accuracy while supporting real-time evaluation. This work establishes a pathway toward a unified, data-driven approach to modeling complex material appearance across wavelengths and scales.
+\end{abstract}
+
+% -------------------------------------------------------------------------
+% 1. INTRODUCTION
+% -------------------------------------------------------------------------
+\section{Introduction}
+Fibrous materials are ubiquitous in nature—in hair, fur, spider silk, feathers, and plant fibers like cotton and flax \cite{kozlowski2012handbook}. In industry, natural fibers are processed into textiles, composites, ropes, and paper. Synthetic fibers are manufactured for applications spanning medicine, aerospace, and filtration systems \cite{kozlowski2012handbook}. Accurately rendering these materials requires a deep understanding of their interaction with light. While ray optics often suffices for macroscopic structures, the microscopic features of individual fibers—such as their irregular cross-sections and internal heterogeneity—introduce wave-optical effects that can have a noticeable impact on visual appearance \cite{xia2020wave, marschner2003hair}.
+
+This paper presents a rigorous end-to-end multi-scale wave optics appearance pipeline. We develop parameterization, simulation, tabulation, and neural compression techniques for micron-scale fibers, creating a framework extensible to hair, fur, and functional textiles \cite{xia2020wave, xia2023practical}.
+
+\subsection{Contributions}
+Our primary contributions include:
+\begin{itemize}
+    \item \textbf{Compact Wavelet Representation:} A method for using wavelets to compactly represent diverse fiber cross-sectional shapes and distribute material properties for both simulation and rendering.
+    \item \textbf{Custom Wave-Based Multi-Scale Material:} A unified material model that integrates precomputed wave optics data (BEM) with a custom Mitsuba 3 plugin.
+    \item \textbf{Virtual Goniometer:} A virtual goniometer framework designed to scale up, validate, and improve wave-based models, facilitating the isolation of coherence (interference) effects by rigorously comparing wave simulations against geometric baselines.
+    \item \textbf{Neural BCSDF \& Hypernetworks:} A learning-based approach using neural BCSDFs and hypernetworks to generalize scattering predictions across varying fiber geometries without extensive re-simulation.
+\end{itemize}
+
+% -------------------------------------------------------------------------
+% 2. RELATED WORK
+% -------------------------------------------------------------------------
+\section{Related Work}
+
+\begin{itemize}
+    \item \textbf{Textile and Hair Appearance Models:} Traditional approaches rely on analytic approximations for fiber scattering. Marschner et al. \cite{marschner2003hair} introduced the seminal cylinder model for hair (R, TT, TRT), which was later extended to elliptical and arbitrary cross-sections \cite{aliaga2017appearance}. More recent works have focused on procedural yarn modeling \cite{zhao2016fitting, luan2017fiber} and ply-based models \cite{montazeri2020practical}, though these often neglect explicit wave-interference effects.
+
+    \item \textbf{Computational Electromagnetics (CEM):} Multiple electromagnetic solvers—finite-difference frequency-domain (FDFD) \cite{yee1966numerical}, boundary element (BEM) \cite{gibson2014mom}, and lattice Boltzmann (LBM) \cite{mendoza2010lattice}—are investigated for their ability to precompute scattering behavior. We leverage a lightweight BEM formulation \cite{xia2020wave, gibson2014mom} that solves integral equations on the surface, offering high accuracy for homogeneous dielectrics.
+    
+    \item \textbf{Wave Optics in Graphics:} To address the limitations of ray optics, Xia et al. introduced wave-based models for woven fabrics, demonstrating that BEM simulations capture interference effects missed by ray tracing \cite{xia2020wave}. Werner et al. extended this to surface scratches using diffraction integrals \cite{werner2017scratch}, and Belcour and Barla introduced practical extensions to microfacet theory for iridescence \cite{belcour2017practical}. More recently, Yang et al. proposed a pair-correlation function approach for correlated scatterers to model corona effects \cite{yang2025wave}.
+    
+    \item \textbf{Neural Appearance Modeling:} Neural networks, including autoencoders and MLPs, are increasingly used to compress tabular reflectance data \cite{sztrajman2021neural}. We extend this by using Hypernetworks to learn continuous mappings from geometry to scattering \cite{ha2016hypernetworks}.
+\end{itemize}
+
+% -------------------------------------------------------------------------
+% 3. METHODOLOGY
+% -------------------------------------------------------------------------
+\section{Methodology}
+
+Our approach connects procedural geometric modeling with rigorous electromagnetic simulation and neural compression. We generate a complete set of procedural geometry—fiber, ply, and yarn—saving curve files, Mitsuba scene files, material properties, and geometric metadata in a structured JSON format.
+
+
+\subsection{Geometric Representation}
+Natural and synthetic fibers rarely conform to perfect cylinders. Figure~\ref{fig:natural_fiber_cross_sections} illustrates the morphological diversity found in natural samples \cite{kozlowski2012handbook}. To achieve realistic scattering profiles, our simulation framework must support these arbitrary cross-sectional geometries.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{images/natural fibers handbook - SEM.png}
+    \caption{Microscopic cross-sections of various natural fibers: (a) Cotton (kidney shape); (b) Silk (triangular); (c) Ramie; (d) Wool (elliptical); (e) Nettle; (f) Flax \cite{kozlowski2012handbook}.}
+    \label{fig:natural_fiber_cross_sections}
+\end{figure}
+
+To efficiently parameterize these shapes for our solver and neural network, we represent the boundary curve $\Gamma(t) = [x(t), y(t)]$ using a wavelet decomposition \cite{daubechies1992ten}:
+\begin{equation}
+    \Gamma(t) \approx \sum_{k} c_k \phi_k(t) + \sum_{j,k} d_{j,k} \psi_{j,k}(t)
+\end{equation}
+This sparse coefficient vector $\mathbf{z}_{geom} = \{c_k, d_{j,k}\}$ serves as a compact, multi-resolution input to our neural model.
+
+\subsection{Material Properties and Mapping}
+Following the geometric definition, we define the optical properties of the fiber material. The material is characterized by a complex refractive index $m = n + i\kappa$, where $n$ is the refractive index and $\kappa$ is the extinction coefficient determining absorption.
+
+Crucially, these material properties must be mapped onto the geometry defined in Section 3.1. The wavelet-defined boundary $\Gamma$ serves as the interface separating the domain into two disjoint regions: the fiber interior $\Omega_{int}$ and the exterior medium (typically air) $\Omega_{ext}$. The complex permittivity function $\varepsilon(\mathbf{r})$ is defined piecewise:
+\begin{equation}
+    \varepsilon(\mathbf{r}) = 
+    \begin{cases} 
+    m^2 \varepsilon_0 & \text{if } \mathbf{r} \in \Omega_{int} \text{ (inside } \Gamma) \\
+    \varepsilon_0 & \text{if } \mathbf{r} \in \Omega_{ext} \text{ (outside } \Gamma)
+    \end{cases}
+\end{equation}
+This explicit boundary representation allows for the precise assignment of material properties to the volume enclosed by the wavelets, which is essential for the accurate enforcement of boundary conditions in the BEM solver.
+
+\subsection{BEM Field Formulation}
+We solve for the scattered fields using the Boundary Element Method (BEM) \cite{gibson2014mom}. 
+
+\subsubsection{2.5D Wave Decomposition}
+For an infinite cylinder illuminated by a plane wave at oblique incidence angle $\theta_i$, the problem can be reduced from the 3D Helmholtz equation to a 2D problem over the fiber cross-section, a technique standard in scattering theory \cite{wait1955scattering}. The wave vector $\mathbf{k}$ in medium $j$ is split into transverse and longitudinal components:
+\begin{equation}
+    k_z = k_0 n_{ext} \sin \theta_i, \quad k_{t,j} = \sqrt{(k_0 n_j)^2 - k_z^2}
+\end{equation}
+where $k_0$ is the vacuum wavenumber. The scalar field $u(\mathbf{r})$ satisfies the reduced 2D Helmholtz equation $(\nabla_t^2 + k_{t,j}^2)u(\mathbf{r}) = 0$.
+
+\subsubsection{Integral Equations and Discretization}
+For a dielectric interface $\Gamma$, the boundary conditions enforce continuity of tangential fields \cite{jackson1999classical}. We employ the Nyström method with Kress quadrature to strictly handle the logarithmic singularities of the Hankel function Green's kernels $G(k_t, |r-r'|)$, as detailed in \cite{kress2014linear}. This yields a dense linear system relating the boundary potential $u$ and its normal derivative $q$:
+
+\begin{equation}
+    \begin{pmatrix}
+        \frac{1}{2}I + D_{ext} & -S_{ext} \\
+        \frac{1}{2}I - D_{int} & S_{int}
+    \end{pmatrix}
+    \begin{pmatrix}
+        u \\ q
+    \end{pmatrix}
+    =
+    \begin{pmatrix}
+        u_{inc} \\ 0
+    \end{pmatrix}
+\end{equation}
+
+where $S$ and $D$ represent the discretized single-layer and double-layer potential operators respectively. This system is solved separately for Transverse Magnetic (TM) and Transverse Electric (TE) polarizations.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=3.5,>=stealth]
+    % Region 2 (Fiber)
+    \draw[thick, fill=blue!15] plot[smooth cycle, tension=0.7] coordinates {
+        (0,0.2) (0.6,0.4) (1.2,0.3) (1.6,0) (1.5,-0.4) (1,-0.6) (0.4,-0.5) (0,-0.2)
+    };
+    \node at (0.4,-0.1) {\textbf{Region 2} ($\varepsilon_2$)};
+    % Region 1 (Air)
+    \node[anchor=west] at (2.0,1.0) {\textbf{Region 1} ($\varepsilon_1$)};
+    % Vectors
+    \coordinate (P) at (1.35,0.25); \fill (P) circle (1.5pt);
+    \draw[->,thick,red] (P) -- ++(0.6,0.2) node[above right] {$\hat{\bm{n}}$};
+    \draw[->,thick,orange] (P) -- ++(0.4,-0.25) node[right] {$\hat{\bm{t}}$};
+    \draw[->,very thick,purple] (P) -- ++(0.4,0.6) node[above] {$\bm{F}_1$};
+    \draw[->,very thick,purple] (P) -- ++(-0.5,-0.2) node[left] {$\bm{F}_2$};
+    % Label
+    \node[font=\small,anchor=west] at (1.15,-0.8) {Boundary $\Gamma$};
+\end{tikzpicture}
+\caption{Tangential continuity of generic field $\bm{F}$ ($\mathbf{E}$ or $\mathbf{H}$) at the interface \cite{jackson1999classical}.}
+\label{fig:boundary_interface_generic}
+\end{figure}
+
+The problem is reduced to finding equivalent surface currents $\mathbf{J}$ and $\mathbf{M}$ on $\Gamma$ (Figure~\ref{fig:equivalence}) that satisfy the coupled integral equations derived from the Stratton-Chu formulation \cite{stratton1939diffraction}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{images/bem surface currents.png}
+    \caption{Separation of interior and exterior fields via surface equivalence. The original problem is transformed into equivalent problems with surface currents $\mathbf{J}$ and $\mathbf{M}$ \cite{xia2020wave}.}
+    \label{fig:equivalence}
+\end{figure}
+
+\subsection{Near-to-Far Field Transformation}
+Once the surface currents are solved, we compute the Far Field scattering behavior. The validity of the far field depends on the observation distance $R$ relative to the scatterer size $D$ \cite{jackson1999classical}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{images/near and far field regions.png}
+    \caption{Definition of field regions: Near-field, Fresnel, and Fraunhofer (Far-field). For BCSDF, we integrate over the Fraunhofer region where $r \ge 2D^2/\lambda$ \cite{jackson1999classical}.}
+    \label{fig:field_regions}
+\end{figure}
+
+\subsubsection{Far Field Definitions}
+Using the asymptotic expansion of the Hankel function \cite{stratton1939diffraction}, the longitudinal far-field components $E_z^s$ and $H_z^s$ are:
+\begin{align}
+    E_z^s(\phi_s) &= C(R) \int_\Gamma \left[ j\omega\mu J_z - k_\rho M_t (\hat{\mathbf{n}}' \cdot \hat{\boldsymbol{\rho}}) \right] e^{j k_\rho \boldsymbol{\rho}' \cdot \hat{\boldsymbol{\rho}}} dl' \\
+    H_z^s(\phi_s) &= C(R) \int_\Gamma \left[ j\omega\epsilon M_z + k_\rho J_t (\hat{\mathbf{n}}' \cdot \hat{\boldsymbol{\rho}}) \right] e^{j k_\rho \boldsymbol{\rho}' \cdot \hat{\boldsymbol{\rho}}} dl'
+\end{align}
+where $C(R) = \sqrt{\frac{2j}{\pi k_\rho R}} e^{-j k_\rho R}$.
+
+From these longitudinal components, the full \textbf{Far Field} vectors are reconstructed in the spherical basis ($\hat{\bm{r}}, \hat{\bm{\theta}}, \hat{\bm{\phi}}$):
+\begin{align}
+    \mathbf{E}_{far} &= E_\theta^s \hat{\bm{\theta}} + E_\phi^s \hat{\bm{\phi}} = \left( -\frac{E_z^s}{\sin\theta_s} \right) \hat{\bm{\theta}} + \left( -\eta H_z^s \frac{k}{k_\rho} \cos\theta_s \right) \hat{\bm{\phi}} \\
+    \mathbf{H}_{far} &= H_\theta^s \hat{\bm{\theta}} + H_\phi^s \hat{\bm{\phi}} = \left( -\frac{H_z^s}{\sin\theta_s} \right) \hat{\bm{\theta}} + \left( \frac{1}{\eta} E_z^s \frac{k}{k_\rho} \cos\theta_s \right) \hat{\bm{\phi}}
+\end{align}
+
+The \textbf{Far Field Poynting Vector} $\mathbf{S}_{far}$ (scattering intensity) is then:
+\begin{equation}
+    \mathbf{S}_{far} = \frac{1}{2} \text{Re} (\mathbf{E}_{far} \times \mathbf{H}_{far}^*) = \frac{1}{2\eta} |\mathbf{E}_{far}|^2 \hat{\mathbf{r}}
+\end{equation}
+
+\subsection{Virtual Goniometer}
+To validate our wave-based scattering model, we perform a 1:1 comparison against a geometric optics reference using a virtual goniometer setup. We simulate scattering for a hierarchy of structures: single fiber ($w\_fiber$), single ply ($w\_ply$), and yarn ($w\_yarn$) using our 2.5D BEM solver. Corresponding geometric baselines ($g\_fiber$, $g\_ply$, $g\_yarn$) are generated using Mitsuba's standard ray tracing.
+
+\paragraph{Experimental Setup:} The sweep covers longitudinal incidence $\theta_i \in [0^\circ, 180^\circ]$ in 5$^\circ$ increments, with azimuthal incidence $\phi_i = 0$. We evaluate over a spectral range $\lambda \in [400\text{nm}, 700\text{nm}]$ in 10nm steps. Polarization states are explicitly controlled for TM ($\alpha=0^\circ$) and TE ($\alpha=90^\circ$).
+
+\paragraph{Wave vs. Ray Comparison:} The comparison reveals distinct regimes. At macroscopic scales (yarn), the wave and ray models largely converge, validating the energy conservation of our BEM approach. However, at the microscale (single fiber and ply), significant deviations appear. The wave-based model ($w\_bsdf$) exhibits characteristic diffraction fringes and spectral coloring absent in the geometric baseline ($g\_bsdf$). By isolating these differences, we construct a correction term that allows for **Multi-Fiber Coherence** to be represented within a single-fiber material model, effectively baking the interference effects of the local neighborhood into the scattering lookups.
+
+\subsection{Multi-Scale Formulation: Wave vs. Ray Regimes}
+The transition between optical regimes is determined by the size parameter $x = \pi D / \lambda$ \cite{stratton1939diffraction}. When features $D$ are comparable to the wavelength $\lambda$ (e.g., $10\mu$m wool fibers in visible light), diffraction and interference govern the angular distribution of scattered light. To accurately render these phenomena, we employ a hybrid multi-scale approach that explicitly models wave coherence.
+
+\subsubsection{Single Fiber Coherence: Intrinsic Iridescence}
+Individual fibers act as complex cylindrical lenses and diffraction gratings. The BEM solver computes the complex scattering amplitudes $T_{TM}(\phi, \lambda)$ and $T_{TE}(\phi, \lambda)$ for a specific cross-section. The interference between light paths traveling through the fiber (refraction) and around it (diffraction) produces a strongly wavelength-dependent angular pattern $N(\phi, \lambda)$ \cite{xia2020wave}. This intrinsic interference is responsible for the characteristic "glint" and subtle coloration seen in spider silk and synthetic monofilaments. By solving the full Maxwell equations, our method naturally captures colorful interference fringes that geometric optics approximations miss.
+
+\subsubsection{Multi-Fiber Coherence: The Disordered Structure Factor}
+For fiber assemblies, we define a spatial \textbf{coherence radius} $R_c$. Interactions between fibers within $R_c$ are treated coherently, summing complex fields, while interactions beyond $R_c$ are summed incoherently (radiative transfer). The coherent scattering intensity from a bundle of $N$ fibers is modulated by the Structure Factor $\mathcal{S}(\mathbf{q})$, derived from the Fourier transform of the fiber positions \cite{born1999principles}:
+
+\begin{equation}
+    I_{array}(\phi, \lambda) = I_{single}(\phi, \lambda) \cdot \mathcal{S}(\mathbf{q}), \quad \mathcal{S}(\mathbf{q}) = \left| \sum_{j=1}^{N} e^{-i \mathbf{q} \cdot \mathbf{x}_j} \right|^2
+\end{equation}
+
+where $\mathbf{q} = \mathbf{k}_{out} - \mathbf{k}_{in}$ is the scattering wave vector transfer and $\mathbf{x}_j$ are the fiber centers in the transverse plane.
+
+While ordered arrays (gratings) produce sharp diffraction orders useful for validation, natural fiber assemblies (yarn, felt, fur) are inherently disordered. For such bundles with arbitrary spacing and arrangements, the structure factor $\mathcal{S}(\mathbf{q})$ does not collapse into discrete peaks. Instead, it forms a complex, continuous **speckle pattern** that captures the random interference effects characteristic of natural materials.
+
+To model this general case effectively without storing gigabytes of geometry, we adopt a statistical approach inspired by the Pair Correlation Function (PCF) method for correlated scatterers \cite{yang2025wave}. The structure factor for a disordered system converges to:
+\begin{equation}
+    \langle \mathcal{S}(\mathbf{q}) \rangle = N \left( 1 + \rho \int (g(r) - 1) e^{-i \mathbf{q} \cdot \mathbf{r}} d\mathbf{r} \right)
+\end{equation}
+where $\rho$ is the number density and $g(r)$ is the radial distribution function describing the probability of finding another fiber at distance $r$. This formulation allows us to capture the characteristic "corona" diffraction rings and coherent backscattering enhancement seen in dense fibrous media, generalizing beyond the simple grating equation. Our BEM implementation computes this numerically by simulating random clusters and averaging the resulting $\mathcal{S}(\mathbf{q})$ to generate precomputed "speckle textures" $\mathcal{T}(u, v, \theta, \phi)$ that are applied during rendering.
+
+\subsubsection{Isolating Multi-Fiber Interference}
+We utilize the virtual goniometer not merely for validation, but as a differential engine to isolate and encode spectral interference effects that are impossible to represent natively in a standard path tracer. A path tracer inherently performs incoherent summation of intensities ($I_{total} \approx \sum |E_j|^2$), averaging out phase relationships. In contrast, our BEM solver captures the coherent summation of complex fields ($I_{total} = |\sum E_j e^{i\delta_j}|^2$), resulting in constructive and destructive interference.
+
+To bridge this gap, we execute a synchronized parameter sweep for every level of the hierarchy---single fiber ($w\_fiber, g\_fiber$), ply ($w\_ply, g\_ply$), and yarn ($w\_yarn, g\_yarn$). The sweep covers longitudinal incidence $\theta_i \in [0^\circ, 180^\circ]$, spectral range $\lambda \in [400\text{nm}, 700\text{nm}]$, and orthogonal polarization states. By performing a 1:1 comparison of the wave-based result ($w\_ply$) against the geometric baseline ($g\_ply$) within the coherence radius $R_c$, we numerically isolate the interference behavior.
+
+This deviation is quantified as the \textbf{Structure Factor} correction term. While the geometric baseline produces smooth radiometric lobes, the differential measurement reveals the complex ``speckle'' patterns and spectral coloring unique to the wave domain. We use this extracted data to construct a tabular correction that modulates the ray-traced result during rendering, effectively injecting precomputed wave coherence into an incoherent rendering pipeline.
+
+\subsection{Rendering a Tabular BCSDF}
+We integrate the BEM results into the Mitsuba 3 renderer \cite{jakob2022mitsuba3} via a custom BSDF plugin \texttt{xia\_wave}. To faithfully reproduce the colorful interference fringes demonstrated by Xia et al. \cite{xia2020wave} and the complex corona effects from disordered bundles, our implementation is fundamentally **spectral**.
+
+\subsubsection{Spectral Tabulation and Ground Truth Evaluation}
+A full wave-optical BCSDF is inherently 5-dimensional: $S(\theta_i, \phi_d, \theta_s, \lambda)$. Direct rendering is intractable. We factorize the function into a longitudinal Gaussian lobe $M$ (geometric optics approximation) and a wave-optical azimuthal term $N$ (BEM solution):
+\begin{equation}
+    S(\theta_i, \phi_d, \theta_s, \lambda) \approx N(\phi_d, \theta_i, \lambda) \cdot M(\theta_s, \theta_i)
+\end{equation}
+Crucially, the azimuthal term $N$ is precomputed for a dense set of wavelengths $\lambda \in [360\text{nm}, 830\text{nm}]$ and stored in a compressed tensor format. Unlike traditional pipelines that bake spectral data into RGB coefficients, our BSDF performs spectral lookups directly at the specific wavelength carried by the rendering ray. This preserves the high-frequency spectral oscillations (fringes) that are averaged out in RGB conversions, providing a ground-truth reference for wave effects.
+
+\paragraph{Optional RGB Optimization:} For optimization purposes, one could pre-integrate these tables into RGB using Gaussian approximations of CIE matching functions, but this is a secondary approximation not used in our primary ground-truth path. This conversion, if desired for performance, is modeled analytically:
+\begin{equation}
+    \bar{x}(\lambda) \approx 1.056 \exp\left(-\frac{(\lambda - 599.8)^2}{2(37.9)^2}\right) + 0.362 \exp\left(-\frac{(\lambda - 442.0)^2}{2(16.0)^2}\right) - 0.065 \exp\left(-\frac{(\lambda - 501.1)^2}{2(20.4)^2}\right)
+\end{equation}
+where $\bar{x}(\lambda)$ represents the sensitivity of the standard observer. This allows for the compression of the full spectral domain into compact tri-stimulus values, albeit at the cost of some spectral accuracy in highly dispersive scenarios.
+
+\subsubsection{Polarized Implementation: General Mueller Matrices}
+For complex fiber morphologies, interference visibility is governed by the full $2 \times 2$ complex scattering matrix $\mathbf{S}$ derived from BEM simulations. We distinguish between two levels of symmetry breaking:
+
+\paragraph{General Case (No Symmetry):} 
+In the absence of both rotational symmetry and $z$-invariance (e.g., twisted or irregular fibers), $\mathbf{S}$ contains off-diagonal coupling terms $S_{12}$ and $S_{21}$. The resulting Mueller matrix $\mathbf{M}$ is dense:
+\begin{equation}
+    \mathbf{S} = \begin{bmatrix} S_{11} & S_{12} \\ S_{21} & S_{22} \end{bmatrix} \implies 
+    \mathbf{M} = \begin{bmatrix} m_{11} & m_{12} & m_{13} & m_{14} \\ m_{21} & m_{22} & m_{23} & m_{24} \\ m_{31} & m_{32} & m_{33} & m_{34} \\ m_{41} & m_{42} & m_{43} & m_{44} \end{bmatrix}
+\end{equation}
+where $m_{11} = 0.5(|S_{11}|^2 + |S_{12}|^2 + |S_{21}|^2 + |S_{22}|^2)$. This captures optical activity and complex cross-polarization where incident linear light can be converted to circular states ($m_{14} \neq 0$).
+
+\paragraph{z-Invariant, Non-Azimuthal Symmetry:}
+For fibers with constant but non-circular cross-sections (e.g., elliptical), the geometry is invariant along $z$. In the scattering plane, the off-diagonal terms vanish ($S_{12}=S_{21}=0$), but $S_{11}$ and $S_{22}$ depend on the incident azimuthal angle $\phi$. The matrix reduces to a block-diagonal form that varies with orientation:
+\begin{equation}
+    \mathbf{M}(\phi) = \begin{bmatrix} 
+    m_{11} & m_{12} & 0 & 0 \\ 
+    m_{12} & m_{11} & 0 & 0 \\ 
+    0 & 0 & m_{33} & m_{34} \\ 
+    0 & 0 & -m_{34} & m_{33} 
+    \end{bmatrix}, \quad
+    \begin{aligned}
+        m_{11} &= 0.5 (|S_{11}(\phi)|^2 + |S_{22}(\phi)|^2) \\
+        m_{33} &= \text{Re}(S_{11}(\phi) S_{22}^*(\phi))
+    \end{aligned}
+\end{equation}
+This formulation accounts for form birefringence, where the phase shift between polarization channels is induced by the asymmetric cross-sectional profile.
+\subsubsection{Importance Sampling}
+Efficient rendering requires importance sampling the scattering function. The longitudinal component is sampled from a Gaussian centered at the specular cone $-\theta_i$. The azimuthal component, however, is sampled uniformly, as the wave interference creates complex high-frequency lobes that are difficult to invert analytically.
+
+\begin{algorithm}
+\caption{BSDF Sampling Routine (Mitsuba)}
+\label{alg:sampling}
+\begin{algorithmic}[1]
+\Function{Sample}{ctx, si, sample1, sample2}
+    \State \textbf{1. Spectral Selection:}
+    \State $\lambda \gets si.wavelengths$
+    
+    \State \textbf{2. Longitudinal Sample:}
+    \State $\mu \gets -\theta_i$
+    \State $\Delta\theta \gets \text{BoxMuller}(sample2)$ \Comment{Generate Gaussian noise}
+    \State $\theta_o \gets \text{clamp}(\mu + \Delta\theta \cdot \beta, -\pi/2, \pi/2)$
+    
+    \State \textbf{3. Azimuthal Sample:}
+    \State $\phi_o \gets sample1 \times 2\pi$ \Comment{Uniform sampling for speckle}
+    
+    \State \textbf{4. Evaluation (Spectral \& Polarized):}
+    \State $\omega_o \gets \text{SphericalToCartesian}(\theta_o, \phi_o)$
+    \State $\mathbf{M}_{fiber} \gets \text{LookupTable}(\theta_i, \phi_d, \lambda)$ \Comment{Spectral Lookup}
+    \State $S_{factor} \gets \text{EvalStructureFactor}(\mathbf{q}, \text{geometry})$
+    \State $val \gets \mathbf{M}_{fiber} \cdot S_{factor}$
+    
+    \State \Return $val / pdf$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Learned Mapping: Neural BCSDF}
+We use a compact MLP to compress tabular BCSDFs, train and deploy on a per material basis.
+\subsection{Generalized Mapping: Hypernetworks for Predicting scattering/Appearance}
+We employ a Hypernetwork architecture where a geometry encoder predicts the weights of an MLP, which then outputs the scattering intensity for a given incident angle \cite{ha2016hypernetworks}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{images/hyper_net_scattering.png}
+    \caption{Hypernetwork architecture: A geometry encoder predicts the weights of the scattering network based on fiber design parameters \cite{ha2016hypernetworks}.}
+    \label{fig:hypernetwork}
+\end{figure}
+
+% -------------------------------------------------------------------------
+% 4. RESULTS
+% -------------------------------------------------------------------------
+\section{Results}
+
+\subsection{Fiber Scattering Phenomena}
+Figure~\ref{fig:multi_fiber_scattering} illustrates the simulator's capability to capture wave interference. Coherent superposition of fields from adjacent fibers results in complex speckle patterns in the azimuthal plane \cite{xia2020wave}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1.0\linewidth]{images/fiber scattering.png}
+    \caption{Simulation results for 1 $\mu$m fibers. (a) Single fiber, (b) Two fibers showing interference, (c) Five fibers under oblique incidence \cite{xia2020wave}.}
+    \label{fig:multi_fiber_scattering}
+\end{figure}
+
+\subsection{Performance}
+The Neural BCSDF accelerates lookups by orders of magnitude compared to on-the-fly BEM or heavy tabular interpolation, enabling path tracing of full textile assemblies with manageable memory footprints \cite{sztrajman2021neural}.
+
+% -------------------------------------------------------------------------
+% 5. CONCLUSION
+% -------------------------------------------------------------------------
+\section{Conclusion}
+This work presents a unified framework for predicting the appearance of fibrous materials from first principles. By combining wavelet-based geometric modeling, rigorous electromagnetic simulation, and neural compression, we bridge the gap between microscopic physical parameters and macroscopic visual appearance \cite{xia2020wave}.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}

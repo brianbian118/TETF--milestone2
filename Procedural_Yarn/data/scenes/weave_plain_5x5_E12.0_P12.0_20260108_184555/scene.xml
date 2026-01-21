@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<scene version="3.0.0">
+    <integrator type="path">
+        <integer name="max_depth" value="10"/>
+        <integer name="rr_depth" value="5"/>
+        <boolean name="hide_emitters" value="false"/>
+    </integrator>
+    <sensor type="perspective">
+        <transform name="to_world">
+            <matrix value="1 0 0 0.148355559 0 -0.000571219425 -0.999999881 13.7462158 0 0.999999881 -0.000571219425 0.157395229 0 0 0 1"/>
+        </transform>
+        <float name="fov" value="12.0"/>
+        <string name="fov_axis" value="x"/>
+        <sampler type="independent">
+            <integer name="sample_count" value="2048"/>
+        </sampler>
+        <film type="hdrfilm">
+            <integer name="width" value="2048"/>
+            <integer name="height" value="256"/>
+            <string name="pixel_format" value="rgb"/>
+            <string name="component_format" value="float32"/>
+            <rfilter type="gaussian">
+                <float name="stddev" value="0.7"/>
+            </rfilter>
+        </film>
+    </sensor>
+    <emitter type="envmap">
+        <string name="filename" value="studio_small_03_2k.exr"/>
+        <float name="scale" value="0.6"/>
+        <transform name="to_world">
+            <matrix value="-0.766044438 0 -0.642787635 0 0 0.99999994 0 0 0.642787635 0 -0.766044438 0 0 0 0 1"/>
+        </transform>
+    </emitter>
+    <shape type="linearcurve">
+        <string name="filename" value="weave_plain_5x5_E12.00_P12.00.curves"/>
+        <bsdf type="hair">
+            <float name="int_ior" value="1.55"/>
+            <float name="ext_ior" value="1.0"/>
+            <rgb name="sigma_a" value="8.627518770139431e-05, 0.17385857027622187, 2.78173712441955"/>
+            <float name="longitudinal_roughness" value="0.32"/>
+            <float name="azimuthal_roughness" value="0.45"/>
+            <float name="scale_tilt" value="-2.0"/>
+        </bsdf>
+    </shape>
+</scene>

@@ -1,0 +1,81 @@
+{
+  "type": "yarn",
+  "timestamp": "20260101_205012",
+  "curves_file": "cotton1.curves",
+  "hdri_file": "studio_small_03_2k.exr",
+  "camera": {
+    "fov": 20.0,
+    "yaw": 0.0,
+    "pitch": 0.0,
+    "dist_scale": 1.0,
+    "dist_override_cm": 0.0
+  },
+  "environment": {
+    "hdri": "data/hdris/studio_small_03_2k.exr",
+    "hdri_scale": 1.0,
+    "hdri_rot_deg": 12.0,
+    "use_dir_lights": false,
+    "show_hdri_bg": true,
+    "key_intensity": 9.0,
+    "key_dir_x": -0.3,
+    "key_dir_y": -1.0,
+    "key_dir_z": -0.12,
+    "fill_intensity": 2.0,
+    "fill_dir_x": 0.6,
+    "fill_dir_y": 1.0,
+    "fill_dir_z": 0.18,
+    "rim_intensity": 1.2,
+    "rim_dir_x": 1.0,
+    "rim_dir_y": -0.25,
+    "rim_dir_z": 0.3
+  },
+  "render": {
+    "material_key": "hair",
+    "params": {
+      "color": [
+        0.9,
+        0.8,
+        0.7
+      ],
+      "long_rough": 0.1,
+      "azim_rough": 0.3,
+      "tilt": 0.0
+    },
+    "width": 2048,
+    "height": 256,
+    "spp": 2048,
+    "batch_size": 1
+  },
+  "yarn": {
+    "yarn": "cotton1",
+    "beta": 0.148,
+    "eps": 0.0,
+    "alpha": -0.369,
+    "Rmin": 0.8,
+    "s": 1.1,
+    "eX": 0.012,
+    "eY": 0.012,
+    "Rply": 0.019,
+    "alpha_ply": 0.453,
+    "m": 75,
+    "nply": 3,
+    "fiber_radius_um": 6.5,
+    "rho_loop": 12.17,
+    "rho_hair": 33.77,
+    "Rloop_max": 0.017,
+    "Rhair_min": 0.0002,
+    "Rhair_span": 0.022,
+    "zhair_span": 0.09,
+    "th_hair_span": 0.22,
+    "enable_loops": true,
+    "enable_hairs": true,
+    "enable_migration": true
+  },
+  "generation": {
+    "length_cm": 1.8,
+    "steps_per_rev": 512,
+    "seed": 1,
+    "auto_pack": true,
+    "pack_scale": 1.0
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "wavelengths_nm": [
+    400.0,
+    425.0,
+    450.0,
+    475.0,
+    500.0,
+    525.0,
+    550.0,
+    575.0,
+    600.0,
+    625.0,
+    650.0,
+    675.0,
+    700.0
+  ],
+  "theta_i_deg": 0.0,
+  "phi_i_deg": 120.0,
+  "theta_o_range": [
+    0,
+    180
+  ],
+  "phi_o_range": [
+    0,
+    360
+  ],
+  "resolution": [
+    2048,
+    4096
+  ],
+  "max_intensity": 49.49412536621094,
+  "layout_type": "circular",
+  "format": "normalized_float32",
+  "normalization": "global_max"
+}

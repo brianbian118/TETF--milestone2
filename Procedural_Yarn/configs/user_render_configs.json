@@ -1,0 +1,188 @@
+{
+  "jj": {
+    "material": "hair",
+    "color_r": 1.0,
+    "color_g": 1.0,
+    "color_b": 1.0,
+    "width": 2048,
+    "height": 2048,
+    "spp": 4096,
+    "hair_long_rough": 0.1,
+    "hair_azim_rough": 0.3,
+    "hair_tilt": 0.0
+  },
+  "render_20250912_033007": {
+    "material": "dielectric",
+    "color_r": 0.9,
+    "color_g": 0.9,
+    "color_b": 0.9,
+    "width": 1024,
+    "height": 1024,
+    "spp": 1024,
+    "alpha_render": 0.08,
+    "ior": 1.55
+  },
+  "yarn": {
+    "material_key": "hair",
+    "params": {
+      "color": [
+        0.9,
+        0.8,
+        0.7
+      ],
+      "long_rough": 0.1,
+      "azim_rough": 0.3,
+      "tilt": 0.0
+    },
+    "width": 2048,
+    "height": 256,
+    "spp": 2048
+  },
+  "weave": {
+    "material_key": "hair",
+    "params": {
+      "color": [
+        0.9,
+        0.8,
+        0.7
+      ],
+      "long_rough": 0.1,
+      "azim_rough": 0.3,
+      "tilt": 0.0
+    },
+    "width": 1024,
+    "height": 1024,
+    "spp": 2048
+  },
+  "render_20250912_041149": {
+    "material": "dielectric",
+    "color_r": 0.9,
+    "color_g": 0.9,
+    "color_b": 0.9,
+    "width": 2048,
+    "height": 2048,
+    "spp": 1024,
+    "alpha_render": 0.08,
+    "ior": 1.55
+  },
+  "render_20250912_042624": {
+    "material": "hair",
+    "color_r": 1.0,
+    "color_g": 1.0,
+    "color_b": 1.0,
+    "width": 2048,
+    "height": 2048,
+    "spp": 512,
+    "hair_long_rough": 0.1,
+    "hair_azim_rough": 0.3,
+    "hair_tilt": 0.0
+  },
+  "j": {
+    "material": "hair",
+    "color_r": 1.0,
+    "color_g": 1.0,
+    "color_b": 1.0,
+    "width": 2048,
+    "height": 2048,
+    "spp": 512,
+    "hair_long_rough": 0.1,
+    "hair_azim_rough": 0.3,
+    "hair_tilt": 0.0
+  },
+  "render_20250912_214619": {
+    "material_key": "tabulated_spectral",
+    "params": {
+      "csv_filename": "data/bsdf_table.csv",
+      "gain": 1.0,
+      "long_R": 0.02,
+      "long_TT": 0.02,
+      "azi_R": 0.08,
+      "azi_TT": 0.08,
+      "gain_R": 1.0,
+      "gain_TT": 1.0,
+      "ms_R": 0.1,
+      "ms_TT": 0.1,
+      "ior_base": 1.55,
+      "cauchy_b": 0.006,
+      "cauchy_c": -1e-05,
+      "abs_kappa": 0.002
+    },
+    "width": 1024,
+    "height": 1024,
+    "spp": 512
+  },
+  "multi color": {
+    "material_key": "hair",
+    "params": {
+      "color": [
+        0.9,
+        0.8,
+        0.7
+      ],
+      "long_rough": 0.1,
+      "azim_rough": 0.3,
+      "tilt": 0.0
+    },
+    "width": 2048,
+    "height": 512,
+    "spp": 1024,
+    "use_per_ply": true,
+    "ply_colors": [
+      [
+        0.75,
+        0.75,
+        0.75
+      ],
+      [
+        0.2,
+        0.9,
+        0.2
+      ],
+      [
+        0.75,
+        0.75,
+        0.75
+      ]
+    ]
+  },
+  "render_20251006_193537": {
+    "material_key": "hair",
+    "params": {
+      "color": [
+        0.9,
+        0.9,
+        0.9
+      ],
+      "long_rough": 0.1,
+      "azim_rough": 0.3,
+      "tilt": 0.0
+    },
+    "width": 512,
+    "height": 512,
+    "spp": 256,
+    "batch_size": 1
+  },
+  "render_20251217_001011": {
+    "material_key": "tabulated_spectral",
+    "params": {
+      "csv_filename": "data/bsdf_table.csv",
+      "gain": 1.0,
+      "long_R": 0.02,
+      "long_TT": 0.02,
+      "azi_R": 0.08,
+      "azi_TT": 0.08,
+      "gain_R": 1.0,
+      "gain_TT": 1.0,
+      "ms_R": 0.1,
+      "ms_TT": 0.1,
+      "ior_base": 1.55,
+      "cauchy_b": 0.006,
+      "cauchy_c": -1e-05,
+      "abs_kappa": 0.0
+    },
+    "width": 1024,
+    "height": 256,
+    "spp": 1024,
+    "batch_size": 1
+  }
+}

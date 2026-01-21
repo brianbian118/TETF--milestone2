@@ -1,0 +1,191 @@
+{
+  "_comment": "Full GUI configuration snapshot - for reproducibility",
+  "_generated": "2026-01-12T20:34:35.413444",
+  "metadata": {
+    "type": "procedural_yarn",
+    "source": "tk_yarn_weave_export_wavelets",
+    "version": "2.0",
+    "yarn_type": "cotton2",
+    "physical_fiber_radius_um": 1.0,
+    "curves_fiber_radius_um": 0.9999999749999997,
+    "shape": "circular",
+    "shape_params": null,
+    "n_coeffs": 64,
+    "z_location_cm": 0.0,
+    "n_plies": 3,
+    "fibers_per_ply": 69,
+    "wavelength_nm": 380.0,
+    "material": "cotton",
+    "material_properties": {
+      "material_name": "cotton",
+      "density_g_cm3": 1.5,
+      "diameter_um": 10.0,
+      "optical": {
+        "n_parallel": 1.55,
+        "n_perpendicular": 1.55,
+        "n_imaginary": 0.0,
+        "cauchy_A": 1.55,
+        "cauchy_B": 0.006,
+        "cauchy_C": -1e-05,
+        "roughness_longitudinal": 0.1,
+        "roughness_azimuthal": 0.3,
+        "roughness_rms_nm": 10.0,
+        "subsurface_scattering": 0.0,
+        "anisotropy_g": 0.0
+      },
+      "surface": {
+        "scale_pattern": "simple_coronal",
+        "scale_margin": "smooth",
+        "scale_distance": "none",
+        "scale_height_um": 0.0,
+        "scale_length_um": 0.0,
+        "scale_width_um": 0.0,
+        "scale_angle_deg": 0.0,
+        "scale_overlap_percent": 0.0,
+        "roughness_rms_nm": 10.0,
+        "roughness_ra_nm": 8.0,
+        "roughness_rz_nm": 40.0,
+        "roughness_rsk": 0.0,
+        "roughness_rku": 3.0,
+        "correlation_length_um": 1.0,
+        "fractal_dimension": 2.1,
+        "psd_amplitude": 1.0,
+        "psd_exponent": -2.0
+      },
+      "dye": {
+        "dye_type": "none",
+        "concentration_percent": 0.0,
+        "depth_of_shade": 1.0,
+        "extinction_coeff": 0.01,
+        "peak_wavelength_nm": 550.0,
+        "bandwidth_nm": 100.0,
+        "absorption_rgb": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "penetration_depth_um": 0.0
+      },
+      "coating": {
+        "coating_type": "sericin",
+        "thickness_um": 0.0,
+        "ior": 1.5,
+        "ior_imaginary": 0.0,
+        "roughness_nm": 0.0,
+        "coverage_fraction": 1.0
+      },
+      "base_color_rgb": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  },
+  "material_properties": {
+    "material_name": "cotton",
+    "density_g_cm3": 1.5,
+    "diameter_um": 10.0,
+    "optical": {
+      "n_parallel": 1.55,
+      "n_perpendicular": 1.55,
+      "n_imaginary": 0.0,
+      "cauchy_A": 1.55,
+      "cauchy_B": 0.006,
+      "cauchy_C": -1e-05,
+      "roughness_longitudinal": 0.1,
+      "roughness_azimuthal": 0.3,
+      "roughness_rms_nm": 10.0,
+      "subsurface_scattering": 0.0,
+      "anisotropy_g": 0.0
+    },
+    "surface": {
+      "scale_pattern": "simple_coronal",
+      "scale_margin": "smooth",
+      "scale_distance": "none",
+      "scale_height_um": 0.0,
+      "scale_length_um": 0.0,
+      "scale_width_um": 0.0,
+      "scale_angle_deg": 0.0,
+      "scale_overlap_percent": 0.0,
+      "roughness_rms_nm": 10.0,
+      "roughness_ra_nm": 8.0,
+      "roughness_rz_nm": 40.0,
+      "roughness_rsk": 0.0,
+      "roughness_rku": 3.0,
+      "correlation_length_um": 1.0,
+      "fractal_dimension": 2.1,
+      "psd_amplitude": 1.0,
+      "psd_exponent": -2.0
+    },
+    "dye": {
+      "dye_type": "none",
+      "concentration_percent": 0.0,
+      "depth_of_shade": 1.0,
+      "extinction_coeff": 0.01,
+      "peak_wavelength_nm": 550.0,
+      "bandwidth_nm": 100.0,
+      "absorption_rgb": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "penetration_depth_um": 0.0
+    },
+    "coating": {
+      "coating_type": "sericin",
+      "thickness_um": 0.0,
+      "ior": 1.5,
+      "ior_imaginary": 0.0,
+      "roughness_nm": 0.0,
+      "coverage_fraction": 1.0
+    },
+    "base_color_rgb": [
+      0.8,
+      0.8,
+      0.8
+    ]
+  },
+  "scan_config": {
+    "wavelengths_nm": [
+      400.0,
+      450.0,
+      500.0,
+      550.0,
+      600.0,
+      650.0,
+      700.0
+    ],
+    "theta_i_start": 0.0,
+    "theta_i_end": 90.0,
+    "theta_i_step": 5.0,
+    "phi_i_start": 0.0,
+    "phi_i_end": 180.0,
+    "phi_i_step": 5.0,
+    "theta_o_start": -90.0,
+    "theta_o_end": 90.0,
+    "theta_o_step": 1.0,
+    "phi_o_start": 0.0,
+    "phi_o_end": 360.0,
+    "phi_o_step": 1.0,
+    "alpha_deg": [
+      0.0,
+      90.0
+    ],
+    "spp": 4096,
+    "max_bounces": 8,
+    "fiber_length_um": 200.0,
+    "sym_single_x": true,
+    "sym_single_y": true,
+    "sym_single_z": true,
+    "sym_multi_x": false,
+    "sym_multi_y": false,
+    "sym_multi_z": true
+  },
+  "geometry": {
+    "shape_name": "circular",
+    "n_coeffs": 64,
+    "fiber_radius_um": 1.0,
+    "domain_radius_um": 72.0,
+    "fiber_length_um": 200.0
+  }
+}

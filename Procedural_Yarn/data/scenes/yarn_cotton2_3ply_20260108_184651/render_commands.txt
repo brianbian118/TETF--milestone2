@@ -1,0 +1,78 @@
+# Render commands for yarn_cotton2_3ply_20260108_184651
+# Generated: 2026-01-08 18:46:51
+
+# Scene Type: yarn
+# Curves: cotton2.curves
+# Resolution: 2048x256
+# SPP: 2048
+# Material: hair
+# Variant: cuda_ad_rgb
+
+# ========================================
+# Command Line Rendering (Mitsuba CLI)
+# ========================================
+
+# Basic render to PNG
+mitsuba -v cuda_ad_rgb scene.xml -o output.png
+
+# High quality render to EXR (HDR)
+mitsuba -v cuda_ad_rgb scene.xml -o output.exr
+
+# Render with specific thread count
+mitsuba -v cuda_ad_rgb -t 8 scene.xml -o output.png
+
+# ========================================
+# Python Script Rendering
+# ========================================
+
+# Windows PowerShell:
+python -c "import mitsuba as mi; mi.set_variant('cuda_ad_rgb'); scene = mi.load_file('scene.xml'); img = mi.render(scene); mi.util.write_bitmap('output.png', img)"
+
+# Python script (save as render.py):
+'''
+import mitsuba as mi
+mi.set_variant('cuda_ad_rgb')
+
+scene = mi.load_file('scene.xml')
+img = mi.render(scene, seed=0)
+
+# Save as PNG
+mi.util.write_bitmap('output.png', img)
+
+# Or save as EXR for HDR
+mi.util.write_bitmap('output.exr', img)
+'''
+
+# ========================================
+# Batch Rendering Multiple Views
+# ========================================
+
+# Python script for multiple camera angles (save as render_views.py):
+'''
+import mitsuba as mi
+import numpy as np
+
+mi.set_variant('cuda_ad_rgb')
+scene = mi.load_file('scene.xml')
+
+# Render different camera angles
+yaw_angles = [0, 45, 90, 135, 180]
+for yaw in yaw_angles:
+    params = mi.traverse(scene)
+    # Update camera rotation (simplified - adjust to your scene structure)
+    img = mi.render(scene, seed=0)
+    mi.util.write_bitmap(f'output_yaw{yaw}.png', img)
+    print(f'Rendered yaw {yaw}')
+'''
+
+# ========================================
+# Notes
+# ========================================
+
+# - Ensure Mitsuba is installed and in PATH for CLI rendering
+# - For GPU rendering, use cuda variants (cuda_ad_rgb, cuda_ad_spectral)
+# - For CPU rendering, use llvm or scalar variants
+# - Increase SPP for better quality but longer render times
+# - scene.xml contains all scene parameters
+# - scene.json contains UI settings for re-loading in the app
+

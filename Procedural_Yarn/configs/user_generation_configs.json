@@ -1,0 +1,9 @@
+{
+  "jj": {
+    "length_cm": 1.1,
+    "steps_per_rev": 512,
+    "seed": 1,
+    "auto_pack": true,
+    "pack_scale": 0.8
+  }
+}
